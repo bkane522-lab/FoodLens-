@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FoodLens — Analyse Alimentaire IA</title>
+  <meta name="description" content="FoodLens : analyse alimentaire par intelligence artificielle. Santé, budget, nutrition en quelques secondes." />
+  <meta name="theme-color" content="#10b981" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700;900&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --g1: #0f766e;
+      --g2: #10b981;
+      --g3: #06b6d4;
+      --ink: #0a1628;
+      --ink2: #334155;
+      --muted: #64748b;
+      --border: rgba(15,23,42,0.08);
+      --card: #ffffff;
+      --soft: #f0fdf9;
+      --r: 20px;
+      --shadow: 0 8px 32px rgba(15,23,42,0.10);
+      --shadow-lg: 0 20px 60px rgba(15,23,42,0.14);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'DM Sans', system-ui, sans-serif;
+      background: #f5faf8;
+      color: var(--ink);
+      min-height: 100dvh;
+      overflow-x: hidden;
+    }
+
+    /* ── APP SHELL ── */
+    .app {
+      max-width: 430px;
+      margin: 0 auto;
+      padding: 16px 16px 100px;
+    }
+
+    .screen { display: none; }
+    .screen.active { display: block; }
+
+    /* ── HERO ── */
+    .hero {
+      background: linear-gradient(145deg, #0c5e58 0%, #10b981 55%, #06b6d4 100%);
+      border-radius: 28px;
+      padding: 28px 24px 24px;
+      color: white;
+      position: relative;
+      overflow: hidden;
+      box-shadow: var(--shadow-lg);
+    }
+
+    .hero-orb {
+      position: absolute;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.10);
+    }
+    .hero-orb.a { width: 160px; height: 160px; top: -60px; right: -40px; }
+    .hero-orb.b { width: 80px;  height: 80px;  bottom: -25px; left: -20px; }
+
+    .hero-content { position: relative; z-index: 2; }
+
+    .hero-label {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: rgba(255,255,255,0.18);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255,255,255,0.22);
+      padding: 6px 12px; border-radius: 99px;
+      font-size: 12px; font-weight: 700; letter-spacing: .04em;
+      text-transform: uppercase; margin-bottom: 14px;
+    }
+
+    .hero h1 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 40px; font-weight: 700;
+      letter-spacing: -1.5px; line-height: 1;
+    }
+
+    .hero h1 span { opacity: 0.55; font-weight: 500; }
+
+    .hero p {
+      margin-top: 10px; font-size: 15px; line-height: 1.5;
+      opacity: 0.90;
+    }
+
+    .hero-actions { display: grid; gap: 10px; margin-top: 20px; }
+
+    .btn-hero-primary {
+      background: #fff; color: #0c5e58;
+      border: none; border-radius: 16px;
+      padding: 15px; font-size: 16px; font-weight: 800;
+      cursor: pointer; font-family: inherit;
+      box-shadow: 0 8px 20px rgba(15,23,42,0.15);
+      transition: transform .15s, box-shadow .15s;
+    }
+    .btn-hero-primary:active { transform: scale(.97); }
+
+    .btn-hero-ghost {
+      background: rgba(255,255,255,0.15);
+      border: 1px solid rgba(255,255,255,0.28);
+      color: white; border-radius: 16px;
+      padding: 13px; font-size: 15px; font-weight: 700;
+      cursor: pointer; font-family: inherit;
+      transition: background .15s;
+    }
+    .btn-hero-ghost:active { background: rgba(255,255,255,0.25); }
+
+    /* ── WHY CARDS ── */
+    .why-grid { display: grid; gap: 10px; margin-top: 20px; }
+
+    .why-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      padding: 16px;
+      box-shadow: var(--shadow);
+      display: flex; align-items: flex-start; gap: 14px;
+    }
+
+    .why-icon {
+      width: 44px; height: 44px; border-radius: 14px;
+      display: grid; place-items: center;
+      font-size: 20px; flex-shrink: 0;
+    }
+
+    .why-icon.green { background: #ecfdf5; }
+    .why-icon.blue  { background: #ecfeff; }
+    .why-icon.amber { background: #fffbeb; }
+
+    .why-title { font-weight: 800; color: var(--ink); font-size: 15px; }
+    .why-desc  { color: var(--muted); font-size: 13px; margin-top: 3px; line-height: 1.45; }
+
+    .disclaimer {
+      background: #f8fafc;
+      border: 1px dashed #cbd5e1;
+      border-radius: 16px;
+      padding: 12px 14px;
+      color: #64748b;
+      font-size: 12.5px; line-height: 1.45;
+      font-weight: 500; margin-top: 14px;
+    }
+
+    /* ── SECTION TITLE ── */
+    .section { margin-top: 20px; }
+    .section-title {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 20px; font-weight: 700;
+      letter-spacing: -.5px; margin-bottom: 14px;
+    }
+
+    /* ── CARD ── */
+    .card {
+      background: var(--card);
+      border-radius: var(--r);
+      padding: 18px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+      margin-bottom: 14px;
+    }
+
+    /* ── SEARCH BAR ── */
+    .search-wrap { position: relative; }
+
+    .search-input {
+      width: 100%; border: 2px solid #d1fae5;
+      border-radius: 16px; padding: 15px 50px 15px 16px;
+      font-size: 16px; outline: none;
+      background: #fff; color: var(--ink);
+      font-family: inherit; transition: border-color .2s, box-shadow .2s;
+    }
+    .search-input:focus {
+      border-color: var(--g2);
+      box-shadow: 0 0 0 4px rgba(16,185,129,0.12);
+    }
+
+    .search-icon {
+      position: absolute; right: 16px; top: 50%;
+      transform: translateY(-50%);
+      color: var(--g2); font-size: 20px; pointer-events: none;
+    }
+
+    /* ── CHIPS ── */
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+
+    .chip {
+      background: #f0fdf9; color: #0f766e;
+      border: 1.5px solid #a7f3d0;
+      padding: 7px 12px; border-radius: 99px;
+      font-weight: 700; font-size: 13px;
+      cursor: pointer; font-family: inherit;
+      transition: background .15s;
+    }
+    .chip:active { background: #d1fae5; }
+
+    /* ── MODE GRID ── */
+    .mode-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-top: 14px; }
+
+    .mode-btn {
+      background: #f8fafc; border: 2px solid #e2e8f0;
+      border-radius: 16px; padding: 13px 10px;
+      text-align: left; cursor: pointer; font-family: inherit;
+      transition: border-color .15s, background .15s;
+    }
+    .mode-btn strong { display: block; font-size: 14px; color: var(--ink); }
+    .mode-btn small  { color: var(--muted); font-size: 12px; font-weight: 500; margin-top: 2px; display: block; }
+    .mode-btn.active { border-color: var(--g2); background: #ecfdf5; }
+    .mode-btn.active strong { color: var(--g1); }
+
+    /* ── ANALYZE BTN ── */
+    .analyze-btn {
+      width: 100%; margin-top: 14px;
+      background: linear-gradient(135deg, var(--g1), var(--g2), var(--g3));
+      color: white; border: none; border-radius: 16px;
+      padding: 16px; font-size: 16px; font-weight: 900;
+      cursor: pointer; font-family: inherit;
+      box-shadow: 0 10px 28px rgba(16,185,129,0.28);
+      transition: opacity .15s, transform .15s;
+    }
+    .analyze-btn:active { opacity: .9; transform: scale(.99); }
+    .analyze-btn:disabled { opacity: .5; cursor: not-allowed; }
+
+    /* ── LOADER ── */
+    .loader-wrap {
+      display: none; flex-direction: column;
+      align-items: center; gap: 16px; padding: 28px 0;
+    }
+    .loader-wrap.show { display: flex; }
+
+    .loader-ring {
+      width: 52px; height: 52px; border-radius: 50%;
+      border: 4px solid #d1fae5;
+      border-top-color: var(--g2);
+      animation: spin .7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .loader-text { color: var(--muted); font-size: 14px; font-weight: 600; }
+
+    /* ── RESULT ── */
+    .result { display: none; }
+    .result.show { display: block; animation: fadeUp .3s ease; }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Score banner */
+    .result-banner {
+      background: linear-gradient(135deg, #0c5e58, #10b981);
+      border-radius: 20px; padding: 18px;
+      color: white; display: flex;
+      justify-content: space-between; align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .result-product-name {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 20px; font-weight: 700;
+      letter-spacing: -.5px;
+    }
+
+    .result-category {
+      font-size: 12px; opacity: .75; margin-top: 3px; font-weight: 600;
+    }
+
+    .result-globe {
+      width: 72px; height: 72px; border-radius: 18px;
+      background: rgba(255,255,255,0.15);
+      display: grid; place-items: center;
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 22px; font-weight: 700;
+      flex-shrink: 0;
+    }
+    .result-globe.good  { background: rgba(34,197,94,0.25); }
+    .result-globe.mid   { background: rgba(245,158,11,0.25); }
+    .result-globe.bad   { background: rgba(239,68,68,0.25); }
+
+    /* Score pair */
+    .score-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+
+    .score-box {
+      background: var(--soft); border: 1px solid #d1fae5;
+      border-radius: 16px; padding: 14px;
+    }
+    .score-box-label { font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 6px; }
+    .score-box-value {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 24px; font-weight: 700; color: var(--ink);
+    }
+
+    /* Nutrition bars */
+    .nutri-section { margin-bottom: 14px; }
+    .nutri-title { font-size: 13px; font-weight: 800; color: var(--muted); margin-bottom: 10px; text-transform: uppercase; letter-spacing: .05em; }
+
+    .nutri-row {
+      display: flex; align-items: center; gap: 10px;
+      margin-bottom: 9px;
+    }
+    .nutri-label { font-size: 13px; font-weight: 700; color: var(--ink); width: 110px; flex-shrink: 0; }
+    .nutri-bar-bg {
+      flex: 1; height: 8px; border-radius: 99px;
+      background: #e2e8f0; overflow: hidden;
+    }
+    .nutri-bar-fill { height: 100%; border-radius: 99px; transition: width .6s ease; }
+    .nutri-pill {
+      font-size: 11px; font-weight: 800; padding: 4px 8px;
+      border-radius: 99px; width: 62px; text-align: center; flex-shrink: 0;
+    }
+
+    .level-low  { background: #dcfce7; color: #166534; }
+    .level-med  { background: #fef3c7; color: #92400e; }
+    .level-high { background: #fee2e2; color: #991b1b; }
+
+    .bar-low  { background: linear-gradient(90deg, #4ade80, #22c55e); }
+    .bar-med  { background: linear-gradient(90deg, #fbbf24, #f59e0b); }
+    .bar-high { background: linear-gradient(90deg, #f87171, #ef4444); }
+
+    /* Advice block */
+    .advice-block {
+      background: linear-gradient(135deg, #ecfdf5, #ecfeff);
+      border-left: 4px solid var(--g2);
+      border-radius: 16px; padding: 15px; margin-bottom: 10px;
+    }
+    .advice-block h4 { font-size: 13px; font-weight: 800; color: var(--g1); margin-bottom: 6px; }
+    .advice-block p  { font-size: 14px; font-weight: 500; color: var(--ink2); line-height: 1.5; }
+
+    .alt-block {
+      background: #fff7ed; border-left: 4px solid #f59e0b;
+      border-radius: 16px; padding: 15px; margin-bottom: 12px;
+    }
+    .alt-block h4 { font-size: 13px; font-weight: 800; color: #9a3412; margin-bottom: 6px; }
+    .alt-block p  { font-size: 14px; font-weight: 500; color: var(--ink2); line-height: 1.5; }
+
+    /* AI badge */
+    .ai-badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: linear-gradient(135deg, #0f766e22, #06b6d422);
+      border: 1px solid #a7f3d0;
+      color: var(--g1); font-size: 11px; font-weight: 800;
+      padding: 5px 10px; border-radius: 99px; margin-bottom: 10px;
+      letter-spacing: .03em;
+    }
+
+    /* ── HISTORY ── */
+    .history-item {
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 12px; padding: 13px 0;
+      border-bottom: 1px solid #f1f5f9;
+    }
+    .history-item:last-child { border-bottom: none; }
+    .h-name { font-weight: 800; font-size: 15px; }
+    .h-meta { color: var(--muted); font-size: 12px; font-weight: 600; margin-top: 2px; }
+    .h-score {
+      padding: 6px 10px; border-radius: 99px;
+      color: white; font-weight: 800; font-size: 13px; white-space: nowrap;
+    }
+    .h-score.good { background: linear-gradient(135deg, #16a34a, #22c55e); }
+    .h-score.mid  { background: linear-gradient(135deg, #d97706, #f59e0b); }
+    .h-score.bad  { background: linear-gradient(135deg, #dc2626, #ef4444); }
+
+    .history-empty { color: var(--muted); font-size: 14px; font-weight: 600; padding: 12px 0; }
+
+    .clear-btn {
+      width: 100%; background: #f1f5f9; color: #475569;
+      border: none; border-radius: 14px; padding: 12px;
+      font-size: 14px; font-weight: 800; cursor: pointer;
+      font-family: inherit; margin-top: 12px;
+    }
+
+    /* ── NAV ── */
+    .bottom-nav {
+      position: fixed; bottom: 12px; left: 50%;
+      transform: translateX(-50%);
+      width: min(398px, calc(100% - 24px));
+      background: rgba(255,255,255,0.92);
+      backdrop-filter: blur(20px);
+      border: 1px solid var(--border);
+      box-shadow: 0 16px 48px rgba(15,23,42,0.16);
+      border-radius: 22px;
+      display: grid; grid-template-columns: repeat(3, 1fr);
+      padding: 6px; z-index: 50;
+    }
+
+    .nav-btn {
+      background: transparent; border: none;
+      color: var(--muted); font-weight: 700;
+      padding: 11px 6px; border-radius: 15px;
+      font-size: 13px; cursor: pointer; font-family: inherit;
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+      transition: background .15s, color .15s;
+    }
+    .nav-btn .nav-icon { font-size: 18px; }
+    .nav-btn.active { background: #ecfdf5; color: var(--g1); }
+
+    /* ── ERROR ── */
+    .error-box {
+      background: #fff1f2; border: 1.5px solid #fda4af;
+      border-radius: 16px; padding: 14px;
+      color: #9f1239; font-size: 14px; font-weight: 600;
+      line-height: 1.5; display: none; margin-top: 12px;
+    }
+    .error-box.show { display: block; }
+
+    @media (max-width: 360px) {
+      .mode-grid { grid-template-columns: 1fr; }
+      .hero h1 { font-size: 34px; }
+    }
+  </style>
+</head>
+<body>
+
+<main class="app">
+
+  <!-- ═══ HOME ═══ -->
+  <section id="homeScreen" class="screen active">
+    <div class="hero">
+      <div class="hero-orb a"></div>
+      <div class="hero-orb b"></div>
+      <div class="hero-content">
+        <div class="hero-label">🔍 Analyse IA</div>
+        <h1>Food<span>Lens</span></h1>
+        <p>Analyse alimentaire par intelligence artificielle. Santé, budget, nutrition — en quelques secondes.</p>
+        <div class="hero-actions">
+          <button class="btn-hero-primary" onclick="goTo('analyzeScreen')">Analyser un produit</button>
+          <button class="btn-hero-ghost" onclick="goTo('historyScreen')">Mon historique</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="why-grid section">
+      <div class="why-card">
+        <div class="why-icon green">🧠</div>
+        <div>
+          <div class="why-title">IA nutritionnelle</div>
+          <div class="why-desc">Claude analyse n'importe quel produit, même inconnu. Pas de liste limitée.</div>
+        </div>
+      </div>
+      <div class="why-card">
+        <div class="why-icon blue">💶</div>
+        <div>
+          <div class="why-title">Budget & qualité</div>
+          <div class="why-desc">Adapté à ton mode : équilibre, budget serré, perte de poids ou sport.</div>
+        </div>
+      </div>
+      <div class="why-card">
+        <div class="why-icon amber">👨‍👩‍👧</div>
+        <div>
+          <div class="why-title">Conseils réels</div>
+          <div class="why-desc">Pas de culpabilisation. Des alternatives concrètes pour la vraie vie.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="disclaimer">
+      FoodLens utilise l'IA pour des analyses indicatives. Cela ne remplace pas un avis médical ou nutritionnel professionnel.
+    </div>
+  </section>
+
+  <!-- ═══ ANALYZE ═══ -->
+  <section id="analyzeScreen" class="screen">
+    <div class="section">
+      <h2 class="section-title">Analyser un produit</h2>
+
+      <div class="card">
+        <label style="display:block;font-weight:800;margin-bottom:8px;color:var(--ink);font-size:14px" for="productInput">Nom du produit</label>
+        <div class="search-wrap">
+          <input id="productInput" class="search-input" type="text"
+            placeholder="Ex : Nutella, Coca-Cola, jambon blanc…"
+            onkeydown="if(event.key==='Enter')doAnalyze()"/>
+          <span class="search-icon">🔍</span>
+        </div>
+
+        <div class="chips">
+          <button class="chip" onclick="quick('Nutella')">Nutella</button>
+          <button class="chip" onclick="quick('Coca-Cola')">Coca-Cola</button>
+          <button class="chip" onclick="quick('Yaourt nature')">Yaourt</button>
+          <button class="chip" onclick="quick('Pâtes complètes')">Pâtes</button>
+          <button class="chip" onclick="quick('Chips')">Chips</button>
+          <button class="chip" onclick="quick('Jambon blanc')">Jambon</button>
+        </div>
+
+        <div class="mode-grid">
+          <button class="mode-btn active" data-mode="equilibre" onclick="setMode(this,'equilibre')">
+            <strong>⚖️ Équilibre</strong><small>Choix quotidien</small>
+          </button>
+          <button class="mode-btn" data-mode="budget" onclick="setMode(this,'budget')">
+            <strong>💶 Budget</strong><small>Dépenser moins</small>
+          </button>
+          <button class="mode-btn" data-mode="poids" onclick="setMode(this,'poids')">
+            <strong>🎯 Perte de poids</strong><small>Calories</small>
+          </button>
+          <button class="mode-btn" data-mode="sport" onclick="setMode(this,'sport')">
+            <strong>🏋️ Sport</strong><small>Protéines</small>
+          </button>
+        </div>
+
+        <button class="analyze-btn" id="analyzeBtn" onclick="doAnalyze()">
+          Analyser avec l'IA →
+        </button>
+
+        <div class="error-box" id="errorBox"></div>
+      </div>
+
+      <!-- LOADER -->
+      <div class="loader-wrap" id="loaderWrap">
+        <div class="loader-ring"></div>
+        <div class="loader-text">L'IA analyse ce produit…</div>
+      </div>
+
+      <!-- RESULT -->
+      <div id="resultCard" class="card result">
+        <div class="ai-badge">✨ Analysé par FoodLens IA</div>
+
+        <div class="result-banner">
+          <div>
+            <div class="result-product-name" id="rName">—</div>
+            <div class="result-category" id="rCat">—</div>
+          </div>
+          <div class="result-globe" id="rGlobe">—</div>
+        </div>
+
+        <div class="score-row">
+          <div class="score-box">
+            <div class="score-box-label">Score santé</div>
+            <div class="score-box-value" id="rHealth">—</div>
+          </div>
+          <div class="score-box">
+            <div class="score-box-label">Score budget</div>
+            <div class="score-box-value" id="rBudget">—</div>
+          </div>
+        </div>
+
+        <div class="nutri-section">
+          <div class="nutri-title">Composition nutritionnelle</div>
+          <div id="nutriRows"></div>
+        </div>
+
+        <div class="advice-block">
+          <h4>💡 Conseil FoodLens</h4>
+          <p id="rAdvice">—</p>
+        </div>
+
+        <div class="alt-block">
+          <h4>🔄 Alternative plus maligne</h4>
+          <p id="rAlt">—</p>
+        </div>
+
+        <div class="disclaimer">Analyse IA indicative. Les valeurs nutritionnelles peuvent varier selon les marques.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══ HISTORY ═══ -->
+  <section id="historyScreen" class="screen">
+    <div class="section">
+      <h2 class="section-title">Historique</h2>
+      <div class="card">
+        <div id="historyList"></div>
+        <button class="clear-btn" onclick="clearHistory()">🗑 Effacer l'historique</button>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- NAV -->
+<nav class="bottom-nav">
+  <button id="navHome" class="nav-btn active" onclick="goTo('homeScreen')">
+    <span class="nav-icon">🏠</span>Accueil
+  </button>
+  <button id="navAnalyze" class="nav-btn" onclick="goTo('analyzeScreen')">
+    <span class="nav-icon">🔍</span>Analyse
+  </button>
+  <button id="navHistory" class="nav-btn" onclick="goTo('historyScreen')">
+    <span class="nav-icon">📋</span>Historique
+  </button>
+</nav>
+
+<script>
+  // ── STATE ──
+  let mode = 'equilibre';
+
+  // ── NAVIGATION ──
+  function goTo(id) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    const map = { homeScreen:'navHome', analyzeScreen:'navAnalyze', historyScreen:'navHistory' };
+    if (map[id]) document.getElementById(map[id]).classList.add('active');
+    if (id === 'historyScreen') renderHistory();
+  }
+
+  // ── MODE ──
+  function setMode(btn, m) {
+    mode = m;
+    document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  }
+
+  function quick(name) {
+    document.getElementById('productInput').value = name;
+    doAnalyze();
+  }
+
+  // ── ANALYZE ──
+  async function doAnalyze() {
+    const input = document.getElementById('productInput').value.trim();
+    if (!input) { showError("Saisis le nom d'un produit à analyser."); return; }
+
+    setLoading(true);
+    hideError();
+    hideResult();
+
+    const modeDesc = {
+      equilibre: "alimentation équilibrée au quotidien",
+      budget: "petit budget, cherche à dépenser moins",
+      poids: "objectif perte de poids, surveille les calories",
+      sport: "pratique sportive régulière, cherche les protéines"
+    }[mode];
+
+    const prompt = `Tu es un expert en nutrition et alimentation saine. Analyse le produit alimentaire suivant : "${input}".
+
+L'utilisateur a un objectif : ${modeDesc}.
+
+Réponds UNIQUEMENT en JSON valide, sans texte avant ni après, sans balises markdown. Format exact :
+{
+  "name": "nom du produit (propre et précis)",
+  "category": "catégorie courte (ex: Boisson sucrée, Féculent, Produit laitier...)",
+  "health": <score santé de 1 à 10>,
+  "budget": <score budget de 1 à 10, 10 = très économique>,
+  "nutrients": {
+    "calories": "<Faible|Moyen|Élevé>",
+    "sucre": "<Faible|Moyen|Élevé>",
+    "sel": "<Faible|Moyen|Élevé>",
+    "graisses": "<Faible|Moyen|Élevé>",
+    "proteines": "<Faible|Moyen|Élevé>",
+    "fibres": "<Faible|Moyen|Élevé>"
+  },
+  "advice": "Conseil personnalisé selon l'objectif de l'utilisateur. 2-3 phrases max, bienveillant et concret.",
+  "alternative": "1-3 alternatives alimentaires concrètes et accessibles, avec une courte explication. 2 phrases max."
+}`;
+
+    try {
+      const res = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: 'claude-sonnet-4-6',
+          max_tokens: 1000,
+          messages: [{ role: 'user', content: prompt }]
+        })
+      });
+
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error?.message || `Erreur API (${res.status})`);
+      }
+
+      const data = await res.json();
+      const raw = data.content?.find(b => b.type === 'text')?.text || '';
+      const clean = raw.replace(/```json|```/g, '').trim();
+      const product = JSON.parse(clean);
+
+      displayResult(input, product);
+      saveHistory(input, product);
+
+    } catch (e) {
+      console.error(e);
+      showError(`Une erreur est survenue : ${e.message}. Vérifie ta connexion et réessaie.`);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  // ── DISPLAY ──
+  function displayResult(rawInput, p) {
+    const avg = Math.round((p.health + p.budget) / 2);
+    const cls = avg >= 7 ? 'good' : avg >= 5 ? 'mid' : 'bad';
+
+    document.getElementById('rName').textContent = p.name || rawInput;
+    document.getElementById('rCat').textContent = p.category || '—';
+
+    const globe = document.getElementById('rGlobe');
+    globe.textContent = avg + '/10';
+    globe.className = 'result-globe ' + cls;
+
+    document.getElementById('rHealth').textContent = (p.health || '—') + '/10';
+    document.getElementById('rBudget').textContent = (p.budget || '—') + '/10';
+    document.getElementById('rAdvice').textContent = p.advice || '—';
+    document.getElementById('rAlt').textContent = p.alternative || '—';
+
+    // Nutrition bars
+    const rows = document.getElementById('nutriRows');
+    rows.innerHTML = '';
+    const labels = {
+      calories: 'Calories', sucre: 'Sucre', sel: 'Sel',
+      graisses: 'Graisses', proteines: 'Protéines', fibres: 'Fibres'
+    };
+    const barW = { 'Faible': '28%', 'Moyen': '58%', 'Élevé': '92%' };
+    const barCls = { 'Faible': 'bar-low', 'Moyen': 'bar-med', 'Élevé': 'bar-high' };
+    const pillCls = { 'Faible': 'level-low', 'Moyen': 'level-med', 'Élevé': 'level-high' };
+
+    const nutrients = p.nutrients || {};
+    for (const [key, label] of Object.entries(labels)) {
+      const val = nutrients[key] || 'Moyen';
+      const row = document.createElement('div');
+      row.className = 'nutri-row';
+      row.innerHTML = `
+        <span class="nutri-label">${label}</span>
+        <div class="nutri-bar-bg">
+          <div class="nutri-bar-fill ${barCls[val] || 'bar-med'}" style="width:${barW[val] || '50%'}"></div>
+        </div>
+        <span class="nutri-pill ${pillCls[val] || 'level-med'}">${val}</span>
+      `;
+      rows.appendChild(row);
+    }
+
+    document.getElementById('resultCard').classList.add('show');
+    document.getElementById('resultCard').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  // ── HISTORY ──
+  function saveHistory(name, p) {
+    const avg = Math.round((p.health + p.budget) / 2);
+    const item = { name: p.name || name, category: p.category, score: avg, mode, date: new Date().toLocaleDateString('fr-FR') };
+    let h = getHistory();
+    h = [item, ...h.filter(x => x.name.toLowerCase() !== item.name.toLowerCase())].slice(0, 12);
+    try { localStorage.setItem('foodlens_history_v1', JSON.stringify(h)); } catch(e) {}
+  }
+
+  function getHistory() {
+    try { return JSON.parse(localStorage.getItem('foodlens_history_v1')) || []; } catch(e) { return []; }
+  }
+
+  function renderHistory() {
+    const h = getHistory();
+    const el = document.getElementById('historyList');
+    if (!h.length) { el.innerHTML = '<div class="history-empty">Aucun produit analysé pour l\'instant.</div>'; return; }
+    el.innerHTML = h.map(item => {
+      const cls = item.score >= 7 ? 'good' : item.score >= 5 ? 'mid' : 'bad';
+      const mLabel = { equilibre:'Équilibre', budget:'Budget', poids:'Poids', sport:'Sport' }[item.mode] || '—';
+      return `<div class="history-item">
+        <div>
+          <div class="h-name">${esc(item.name)}</div>
+          <div class="h-meta">${esc(item.category || '—')} · ${mLabel} · ${item.date}</div>
+        </div>
+        <div class="h-score ${cls}">${item.score}/10</div>
+      </div>`;
+    }).join('');
+  }
+
+  function clearHistory() {
+    try { localStorage.removeItem('foodlens_history_v1'); } catch(e) {}
+    renderHistory();
+  }
+
+  // ── HELPERS ──
+  function setLoading(v) {
+    document.getElementById('loaderWrap').classList.toggle('show', v);
+    document.getElementById('analyzeBtn').disabled = v;
+  }
+
+  function hideResult() {
+    document.getElementById('resultCard').classList.remove('show');
+  }
+
+  function showError(msg) {
+    const el = document.getElementById('errorBox');
+    el.textContent = '⚠️ ' + msg;
+    el.classList.add('show');
+  }
+
+  function hideError() {
+    document.getElementById('errorBox').classList.remove('show');
+  }
+
+  function esc(s) {
+    return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  // ── SERVICE WORKER ──
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  }
+</script>
+</body>
+</html>
