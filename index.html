@@ -4,11 +4,13 @@
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>FoodLens — Coach Nutritionnel IA</title>
-  <meta name="description" content="FoodLens : votre coach nutritionnel IA. Analyse, profil, progression — le futur de l'alimentation consciente."/>
+  <meta name="description" content="FoodLens : coach nutritionnel IA avec scan code-barre. Analyse, profil ADN, comparaison."/>
   <meta name="theme-color" content="#0d0d14"/>
   <link rel="manifest" href="manifest.json"/>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- ZXing barcode scanner -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/zxing-js/0.19.1/zxing.min.js"></script>
 
   <style>
     :root {
@@ -19,683 +21,343 @@
       --card2:   #1e1e35;
       --border:  rgba(255,255,255,0.07);
       --border2: rgba(255,255,255,0.12);
-
       --neon:    #39ff8f;
       --neon2:   #7c3aed;
       --neon3:   #06b6d4;
-      --neon-glow: rgba(57,255,143,0.18);
-
       --text:    #f0f0ff;
       --text2:   #a0a0c0;
       --text3:   #5a5a80;
-
       --good:    #39ff8f;
       --mid:     #f59e0b;
       --bad:     #ff4d6d;
+      --r: 20px; --r2: 14px;
+    }
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    html{scroll-behavior:smooth}
+    body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100dvh;overflow-x:hidden}
+    body::before{content:'';position:fixed;inset:0;z-index:0;background-image:linear-gradient(rgba(57,255,143,0.025) 1px,transparent 1px),linear-gradient(90deg,rgba(57,255,143,0.025) 1px,transparent 1px);background-size:40px 40px;pointer-events:none}
+    .app{max-width:430px;margin:0 auto;padding:16px 16px 100px;position:relative;z-index:1}
+    .screen{display:none}.screen.active{display:block}
 
-      --r: 20px;
-      --r2: 14px;
-    }
+    /* ── HERO ── */
+    .hero{background:linear-gradient(145deg,#0d0d20 0%,#1a0a2e 40%,#0a1a20 100%);border:1px solid var(--border2);border-radius:28px;padding:28px 22px 24px;position:relative;overflow:hidden;box-shadow:0 0 60px rgba(57,255,143,0.07),0 20px 60px rgba(0,0,0,.5)}
+    .hero::before{content:'';position:absolute;top:-80px;right:-60px;width:240px;height:240px;border-radius:50%;background:radial-gradient(circle,rgba(124,58,237,.25) 0%,transparent 70%);pointer-events:none}
+    .hero::after{content:'';position:absolute;bottom:-60px;left:-40px;width:180px;height:180px;border-radius:50%;background:radial-gradient(circle,rgba(57,255,143,.12) 0%,transparent 70%);pointer-events:none}
+    .hero-inner{position:relative;z-index:2}
+    .hero-badge{display:inline-flex;align-items:center;gap:7px;background:rgba(57,255,143,.10);border:1px solid rgba(57,255,143,.25);color:var(--neon);font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:6px 12px;border-radius:99px;margin-bottom:16px}
+    .hero-badge::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--neon);box-shadow:0 0 8px var(--neon);animation:pulse 2s ease-in-out infinite}
+    @keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+    .hero h1{font-family:'Syne',sans-serif;font-size:44px;font-weight:800;letter-spacing:-2px;line-height:.95;color:var(--text)}
+    .hero h1 em{font-style:normal;background:linear-gradient(135deg,var(--neon),var(--neon3));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+    .hero-sub{margin-top:10px;font-size:13px;line-height:1.6;color:var(--text2)}
+    .hero-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:18px}
+    .h-stat{background:rgba(255,255,255,.04);border:1px solid var(--border);border-radius:var(--r2);padding:11px 8px;text-align:center}
+    .h-stat-val{font-family:'Syne',sans-serif;font-size:20px;font-weight:800;background:linear-gradient(135deg,var(--neon),var(--neon3));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+    .h-stat-lbl{font-size:10px;color:var(--text3);margin-top:2px;font-weight:600}
+    .hero-actions{display:grid;gap:9px;margin-top:16px}
+    .btn-primary{background:linear-gradient(135deg,var(--neon),#00d97e);color:#071a0f;border:none;border-radius:var(--r2);padding:15px;font-size:15px;font-weight:800;cursor:pointer;font-family:inherit;box-shadow:0 0 28px rgba(57,255,143,.28);transition:box-shadow .2s,transform .15s}
+    .btn-primary:active{transform:scale(.98)}
+    .btn-ghost{background:rgba(255,255,255,.05);border:1px solid var(--border2);color:var(--text2);border-radius:var(--r2);padding:13px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;transition:background .15s}
+    .btn-ghost:active{background:rgba(255,255,255,.09)}
 
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    /* ── STREAK ── */
+    .streak-card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:15px;margin-top:12px;display:flex;align-items:center;gap:13px}
+    .streak-flame{font-size:30px;filter:drop-shadow(0 0 8px rgba(251,146,60,.6))}
+    .streak-info{flex:1}
+    .streak-val{font-family:'Syne',sans-serif;font-size:20px;font-weight:800;color:var(--text)}
+    .streak-val span{color:#fb923c}
+    .streak-lbl{font-size:11px;color:var(--text3);font-weight:600;margin-top:2px}
+    .streak-dots{display:flex;gap:5px;margin-top:8px}
+    .sdot{width:26px;height:5px;border-radius:99px;background:rgba(255,255,255,.06);transition:background .4s}
+    .sdot.on{background:linear-gradient(90deg,var(--neon),var(--neon3))}
 
-    html { scroll-behavior: smooth; }
+    /* ── FEATURES ── */
+    .features{display:grid;gap:9px;margin-top:12px}
+    .feature-card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:15px;display:flex;gap:13px;align-items:flex-start}
+    .feat-icon{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:19px;flex-shrink:0}
+    .feat-icon.green{background:rgba(57,255,143,.10)}
+    .feat-icon.purple{background:rgba(124,58,237,.15)}
+    .feat-icon.cyan{background:rgba(6,182,212,.12)}
+    .feat-icon.orange{background:rgba(251,146,60,.12)}
+    .feat-title{font-size:14px;font-weight:700;color:var(--text)}
+    .feat-desc{font-size:12px;color:var(--text3);margin-top:3px;line-height:1.5}
 
-    body {
-      font-family: 'Inter', system-ui, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      min-height: 100dvh;
-      overflow-x: hidden;
-    }
+    /* ── EMPTY STATE ── */
+    .empty-state{text-align:center;padding:32px 16px}
+    .empty-icon{font-size:48px;margin-bottom:12px;filter:grayscale(.4)}
+    .empty-title{font-family:'Syne',sans-serif;font-size:18px;font-weight:800;color:var(--text);margin-bottom:8px}
+    .empty-desc{font-size:13px;color:var(--text3);line-height:1.6;margin-bottom:18px}
 
-    /* ─── GRID AMBIANCE ─── */
-    body::before {
-      content: '';
-      position: fixed; inset: 0; z-index: 0;
-      background-image:
-        linear-gradient(rgba(57,255,143,0.03) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(57,255,143,0.03) 1px, transparent 1px);
-      background-size: 40px 40px;
-      pointer-events: none;
-    }
+    /* ── SECTION ── */
+    .section{margin-top:18px}
+    .section-title{font-family:'Syne',sans-serif;font-size:22px;font-weight:800;letter-spacing:-.5px;margin-bottom:13px;color:var(--text)}
+    .card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:17px;margin-bottom:13px}
+    .disclaimer{background:rgba(255,255,255,.03);border:1px dashed rgba(255,255,255,.08);border-radius:13px;padding:11px 13px;color:var(--text3);font-size:11px;line-height:1.5;margin-top:12px}
 
-    .app {
-      max-width: 430px; margin: 0 auto;
-      padding: 16px 16px 100px;
-      position: relative; z-index: 1;
-    }
+    /* ── TAB SWITCHER ── */
+    .tab-switcher{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--bg3);border-radius:14px;padding:4px;margin-bottom:16px}
+    .tab-btn{padding:10px;border:none;border-radius:11px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;background:transparent;color:var(--text3);transition:all .2s}
+    .tab-btn.active{background:var(--card2);color:var(--neon);box-shadow:0 2px 12px rgba(0,0,0,.3)}
 
-    .screen { display: none; }
-    .screen.active { display: block; }
+    /* ── INPUT ── */
+    .input-label{display:block;font-size:11px;font-weight:700;color:var(--text3);margin-bottom:9px;text-transform:uppercase;letter-spacing:.07em}
+    .search-wrap{position:relative}
+    .search-input{width:100%;background:var(--bg3);border:1.5px solid var(--border2);border-radius:var(--r2);padding:14px 46px 14px 15px;font-size:15px;color:var(--text);font-family:inherit;outline:none;transition:border-color .2s,box-shadow .2s}
+    .search-input::placeholder{color:var(--text3)}
+    .search-input:focus{border-color:var(--neon);box-shadow:0 0 0 3px rgba(57,255,143,.12)}
+    .s-icon{position:absolute;right:14px;top:50%;transform:translateY(-50%);color:var(--neon);font-size:17px;pointer-events:none}
 
-    /* ─── HERO ─── */
-    .hero {
-      background: linear-gradient(145deg, #0d0d20 0%, #1a0a2e 40%, #0a1a20 100%);
-      border: 1px solid var(--border2);
-      border-radius: 28px;
-      padding: 30px 24px 26px;
-      position: relative; overflow: hidden;
-      box-shadow: 0 0 60px rgba(57,255,143,0.08), 0 20px 60px rgba(0,0,0,0.5);
-    }
+    /* ── CHIPS ── */
+    .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+    .chip{background:rgba(57,255,143,.07);border:1px solid rgba(57,255,143,.18);color:var(--neon);border-radius:99px;padding:6px 11px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;transition:background .15s}
+    .chip:active{background:rgba(57,255,143,.15)}
 
-    .hero::before {
-      content: '';
-      position: absolute; top: -80px; right: -60px;
-      width: 240px; height: 240px; border-radius: 50%;
-      background: radial-gradient(circle, rgba(124,58,237,0.25) 0%, transparent 70%);
-      pointer-events: none;
-    }
-    .hero::after {
-      content: '';
-      position: absolute; bottom: -60px; left: -40px;
-      width: 180px; height: 180px; border-radius: 50%;
-      background: radial-gradient(circle, rgba(57,255,143,0.12) 0%, transparent 70%);
-      pointer-events: none;
-    }
+    /* ── MODE GRID ── */
+    .mode-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:13px}
+    .mode-btn{background:var(--bg3);border:1.5px solid var(--border2);border-radius:var(--r2);padding:12px 10px;text-align:left;cursor:pointer;font-family:inherit;transition:all .15s}
+    .mode-btn strong{display:block;font-size:12px;color:var(--text)}
+    .mode-btn small{color:var(--text3);font-size:11px;font-weight:500;margin-top:2px;display:block}
+    .mode-btn.active{border-color:var(--neon);background:rgba(57,255,143,.07);box-shadow:0 0 14px rgba(57,255,143,.1)}
+    .mode-btn.active strong{color:var(--neon)}
 
-    .hero-inner { position: relative; z-index: 2; }
+    /* ── ANALYZE BTN ── */
+    .analyze-btn{width:100%;margin-top:13px;background:linear-gradient(135deg,var(--neon),#00d97e);color:#071a0f;border:none;border-radius:var(--r2);padding:16px;font-size:15px;font-weight:900;cursor:pointer;font-family:inherit;box-shadow:0 0 28px rgba(57,255,143,.26);transition:opacity .15s,transform .15s}
+    .analyze-btn:active{opacity:.9;transform:scale(.99)}
+    .analyze-btn:disabled{opacity:.35;cursor:not-allowed}
 
-    .hero-badge {
-      display: inline-flex; align-items: center; gap: 7px;
-      background: rgba(57,255,143,0.10);
-      border: 1px solid rgba(57,255,143,0.25);
-      color: var(--neon); font-size: 11px; font-weight: 700;
-      letter-spacing: .08em; text-transform: uppercase;
-      padding: 6px 12px; border-radius: 99px; margin-bottom: 18px;
-    }
-    .hero-badge::before {
-      content: '';
-      width: 6px; height: 6px; border-radius: 50%;
-      background: var(--neon);
-      box-shadow: 0 0 8px var(--neon);
-      animation: pulse 2s ease-in-out infinite;
-    }
-    @keyframes pulse {
-      0%,100% { opacity: 1; } 50% { opacity: .3; }
-    }
+    /* ── BARCODE SCANNER ── */
+    .barcode-section{margin-top:14px}
+    .scan-btn{width:100%;background:rgba(6,182,212,.08);border:1.5px solid rgba(6,182,212,.25);color:var(--neon3);border-radius:var(--r2);padding:14px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;display:flex;align-items:center;justify-content:center;gap:10px;transition:background .15s}
+    .scan-btn:active{background:rgba(6,182,212,.14)}
+    .scan-btn .scan-icon{font-size:20px}
 
-    .hero h1 {
-      font-family: 'Syne', sans-serif;
-      font-size: 46px; font-weight: 800;
-      letter-spacing: -2px; line-height: .95;
-      color: var(--text);
-    }
-    .hero h1 em {
-      font-style: normal;
-      background: linear-gradient(135deg, var(--neon), var(--neon3));
-      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-      background-clip: text;
-    }
+    .barcode-modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:200;flex-direction:column;align-items:center;justify-content:center;padding:24px}
+    .barcode-modal.show{display:flex}
+    .barcode-container{width:100%;max-width:340px;position:relative}
+    #barcodeVideo{width:100%;border-radius:20px;border:2px solid var(--neon3);display:block}
+    .barcode-overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none}
+    .barcode-frame{width:72%;height:50%;border:2px solid var(--neon3);border-radius:12px;box-shadow:0 0 0 999px rgba(0,0,0,.45);position:relative}
+    .barcode-line{position:absolute;left:4px;right:4px;height:2px;background:linear-gradient(90deg,transparent,var(--neon3),transparent);animation:scan-line 2s ease-in-out infinite}
+    @keyframes scan-line{0%{top:4px;opacity:0}10%{opacity:1}90%{opacity:1}100%{top:calc(100% - 6px);opacity:0}}
+    .barcode-hint{color:rgba(255,255,255,.7);font-size:13px;margin-top:16px;text-align:center;font-weight:600}
+    .barcode-close{margin-top:18px;background:rgba(255,255,255,.08);border:1px solid var(--border2);color:var(--text2);border-radius:14px;padding:13px 32px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit}
+    .barcode-result-hint{color:var(--neon3);font-size:13px;margin-top:10px;font-weight:700;text-align:center;min-height:20px}
 
-    .hero-sub {
-      margin-top: 12px; font-size: 14px; line-height: 1.6;
-      color: var(--text2);
-    }
+    /* ── SCANNER LOADER ── */
+    .scanner{display:none;flex-direction:column;align-items:center;gap:18px;padding:28px 0}
+    .scanner.show{display:flex}
+    .scanner-ring{width:68px;height:68px;position:relative}
+    .scanner-ring::before{content:'';position:absolute;inset:0;border-radius:50%;border:3px solid rgba(57,255,143,.12)}
+    .scanner-ring::after{content:'';position:absolute;inset:0;border-radius:50%;border:3px solid transparent;border-top-color:var(--neon);animation:spin .7s linear infinite}
+    .scanner-core{position:absolute;inset:12px;border-radius:50%;background:radial-gradient(circle,rgba(57,255,143,.15),transparent);animation:breathe 1.4s ease-in-out infinite}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    @keyframes breathe{0%,100%{opacity:.4}50%{opacity:1}}
+    .scanner-steps{display:flex;flex-direction:column;gap:7px;align-items:center}
+    .scan-step{font-size:12px;font-weight:600;color:var(--text3);display:flex;align-items:center;gap:8px}
+    .scan-step.active{color:var(--neon)}
+    .scan-dot{width:5px;height:5px;border-radius:50%;background:var(--text3)}
+    .scan-step.active .scan-dot{background:var(--neon);box-shadow:0 0 8px var(--neon);animation:pulse 1s ease infinite}
 
-    .hero-stats {
-      display: grid; grid-template-columns: repeat(3,1fr);
-      gap: 10px; margin-top: 22px;
-    }
-    .h-stat {
-      background: rgba(255,255,255,0.04);
-      border: 1px solid var(--border);
-      border-radius: var(--r2); padding: 12px 10px; text-align: center;
-    }
-    .h-stat-val {
-      font-family: 'Syne', sans-serif;
-      font-size: 20px; font-weight: 800;
-      background: linear-gradient(135deg, var(--neon), var(--neon3));
-      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-      background-clip: text;
-    }
-    .h-stat-lbl { font-size: 11px; color: var(--text3); margin-top: 2px; font-weight: 600; }
+    /* ── RESULT ── */
+    .result{display:none}.result.show{display:block;animation:fadeUp .35s ease}
+    @keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+    .result-banner{background:linear-gradient(145deg,#0d1f18,#0a1020);border:1px solid rgba(57,255,143,.15);border-radius:20px;padding:18px;display:flex;justify-content:space-between;align-items:center;margin-bottom:11px;box-shadow:0 0 36px rgba(57,255,143,.05)}
+    .r-name{font-family:'Syne',sans-serif;font-size:20px;font-weight:800;color:var(--text);letter-spacing:-.5px}
+    .r-cat{font-size:11px;color:var(--text3);margin-top:3px;font-weight:600}
+    .r-globe{width:72px;height:72px;border-radius:18px;display:grid;place-items:center;flex-shrink:0;font-family:'Syne',sans-serif;font-size:20px;font-weight:800}
+    .r-globe.good{background:rgba(57,255,143,.1);border:1.5px solid rgba(57,255,143,.3);color:var(--neon);box-shadow:0 0 20px rgba(57,255,143,.12)}
+    .r-globe.mid{background:rgba(245,158,11,.1);border:1.5px solid rgba(245,158,11,.3);color:#f59e0b}
+    .r-globe.bad{background:rgba(255,77,109,.1);border:1.5px solid rgba(255,77,109,.3);color:var(--bad)}
+    .score-row{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:11px}
+    .score-box{background:var(--card2);border:1px solid var(--border);border-radius:var(--r2);padding:13px}
+    .score-box-lbl{font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:5px}
+    .score-box-val{font-family:'Syne',sans-serif;font-size:24px;font-weight:800;color:var(--text)}
 
-    .hero-actions { display: grid; gap: 10px; margin-top: 20px; }
+    /* ── RADAR ── */
+    .radar-wrap{background:var(--card2);border:1px solid var(--border);border-radius:var(--r);padding:15px;margin-bottom:11px}
+    .radar-title{font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.07em;margin-bottom:13px}
+    .radar-svg{display:block;margin:0 auto}
 
-    .btn-primary {
-      background: linear-gradient(135deg, var(--neon), #00d97e);
-      color: #0a1a10; border: none; border-radius: var(--r2);
-      padding: 16px; font-size: 15px; font-weight: 800;
-      cursor: pointer; font-family: inherit;
-      box-shadow: 0 0 30px rgba(57,255,143,0.3);
-      transition: box-shadow .2s, transform .15s;
-    }
-    .btn-primary:active { transform: scale(.98); }
+    /* ── NUTRI ── */
+    .nutri-wrap{background:var(--card2);border:1px solid var(--border);border-radius:var(--r);padding:15px;margin-bottom:11px}
+    .nutri-header{font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.07em;margin-bottom:13px}
+    .nutri-row{display:flex;align-items:center;gap:9px;margin-bottom:9px}
+    .nutri-lbl{font-size:12px;font-weight:700;color:var(--text2);width:78px;flex-shrink:0}
+    .nutri-bar-bg{flex:1;height:5px;border-radius:99px;background:rgba(255,255,255,.06)}
+    .nutri-bar-fill{height:100%;border-radius:99px;transition:width .8s cubic-bezier(.34,1.56,.64,1)}
+    .nutri-pill{font-size:10px;font-weight:800;padding:3px 7px;border-radius:99px;width:54px;text-align:center;flex-shrink:0}
+    .lv-low{background:rgba(57,255,143,.12);color:var(--neon)}
+    .lv-med{background:rgba(245,158,11,.12);color:#f59e0b}
+    .lv-high{background:rgba(255,77,109,.12);color:var(--bad)}
+    .bar-low{background:linear-gradient(90deg,#39ff8f,#00d97e)}
+    .bar-med{background:linear-gradient(90deg,#fbbf24,#f59e0b)}
+    .bar-high{background:linear-gradient(90deg,#ff4d6d,#dc2626)}
 
-    .btn-ghost {
-      background: rgba(255,255,255,0.05);
-      border: 1px solid var(--border2);
-      color: var(--text2); border-radius: var(--r2);
-      padding: 14px; font-size: 14px; font-weight: 700;
-      cursor: pointer; font-family: inherit;
-      transition: background .15s;
-    }
-    .btn-ghost:active { background: rgba(255,255,255,0.09); }
+    /* ── ADVICE ── */
+    .advice-block{background:rgba(57,255,143,.05);border:1px solid rgba(57,255,143,.15);border-radius:var(--r);padding:15px;margin-bottom:9px}
+    .advice-block h4{font-size:11px;font-weight:800;color:var(--neon);text-transform:uppercase;letter-spacing:.07em;margin-bottom:7px}
+    .advice-block p{font-size:13px;color:var(--text2);line-height:1.6}
+    .alt-block{background:rgba(124,58,237,.07);border:1px solid rgba(124,58,237,.2);border-radius:var(--r);padding:15px;margin-bottom:11px}
+    .alt-block h4{font-size:11px;font-weight:800;color:#a78bfa;text-transform:uppercase;letter-spacing:.07em;margin-bottom:7px}
+    .alt-block p{font-size:13px;color:var(--text2);line-height:1.6}
+    .ai-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(57,255,143,.08);border:1px solid rgba(57,255,143,.2);color:var(--neon);font-size:10px;font-weight:700;padding:4px 10px;border-radius:99px;margin-bottom:11px}
 
-    /* ─── STREAK CARD ─── */
-    .streak-card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: var(--r); padding: 16px;
-      margin-top: 14px;
-      display: flex; align-items: center; gap: 14px;
-    }
-    .streak-flame {
-      font-size: 32px; line-height: 1;
-      filter: drop-shadow(0 0 8px rgba(251,146,60,0.6));
-    }
-    .streak-info { flex: 1; }
-    .streak-val {
-      font-family: 'Syne', sans-serif;
-      font-size: 22px; font-weight: 800; color: var(--text);
-    }
-    .streak-val span { color: #fb923c; }
-    .streak-lbl { font-size: 12px; color: var(--text3); font-weight: 600; margin-top: 1px; }
+    /* ── ERROR ── */
+    .error-box{background:rgba(255,77,109,.08);border:1px solid rgba(255,77,109,.25);border-radius:var(--r2);padding:13px;color:#ff6b87;font-size:13px;font-weight:600;line-height:1.5;display:none;margin-top:11px}
+    .error-box.show{display:block}
 
-    .streak-dots { display: flex; gap: 5px; margin-top: 8px; }
-    .sdot {
-      width: 28px; height: 6px; border-radius: 99px;
-      background: rgba(255,255,255,0.06);
-      transition: background .3s;
-    }
-    .sdot.on { background: linear-gradient(90deg, var(--neon), var(--neon3)); }
+    /* ── COMPARE ── */
+    .compare-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .compare-slot{background:var(--card2);border:1.5px dashed var(--border2);border-radius:var(--r);padding:15px;min-height:120px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;cursor:pointer;transition:border-color .2s}
+    .compare-slot.filled{border-style:solid;border-color:rgba(57,255,143,.2);align-items:flex-start;justify-content:flex-start}
+    .compare-slot:not(.filled):active{border-color:var(--neon)}
+    .compare-plus{font-size:28px;color:var(--text3)}
+    .compare-hint{font-size:12px;color:var(--text3);text-align:center;font-weight:600}
+    .compare-name{font-family:'Syne',sans-serif;font-size:15px;font-weight:800;color:var(--text);margin-bottom:4px}
+    .compare-cat{font-size:11px;color:var(--text3);margin-bottom:10px}
+    .compare-score-row{display:flex;gap:6px;flex-wrap:wrap}
+    .c-score{font-size:11px;font-weight:800;padding:4px 8px;border-radius:99px}
+    .c-score.good{background:rgba(57,255,143,.12);color:var(--neon)}
+    .c-score.mid{background:rgba(245,158,11,.12);color:#f59e0b}
+    .c-score.bad{background:rgba(255,77,109,.12);color:var(--bad)}
+    .compare-winner{background:rgba(57,255,143,.07);border:1px solid rgba(57,255,143,.18);border-radius:var(--r2);padding:13px;margin-top:12px;text-align:center}
+    .compare-winner-title{font-size:11px;font-weight:700;color:var(--neon);text-transform:uppercase;letter-spacing:.07em;margin-bottom:5px}
+    .compare-winner-name{font-family:'Syne',sans-serif;font-size:17px;font-weight:800;color:var(--text)}
+    .compare-winner-desc{font-size:12px;color:var(--text3);margin-top:4px}
+    .compare-reset{width:100%;background:rgba(255,255,255,.04);border:1px solid var(--border);color:var(--text3);border-radius:var(--r2);padding:11px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;margin-top:10px}
 
-    /* ─── WHY GRID ─── */
-    .features { display: grid; gap: 10px; margin-top: 14px; }
+    /* ── HISTORY ── */
+    .history-item{display:flex;justify-content:space-between;align-items:center;gap:11px;padding:13px 0;border-bottom:1px solid var(--border)}
+    .history-item:last-child{border-bottom:none}
+    .h-name{font-size:14px;font-weight:700;color:var(--text)}
+    .h-meta{color:var(--text3);font-size:11px;font-weight:600;margin-top:2px}
+    .h-score{padding:5px 9px;border-radius:99px;font-weight:800;font-size:11px;white-space:nowrap}
+    .h-score.good{background:rgba(57,255,143,.12);color:var(--neon)}
+    .h-score.mid{background:rgba(245,158,11,.12);color:#f59e0b}
+    .h-score.bad{background:rgba(255,77,109,.12);color:var(--bad)}
 
-    .feature-card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: var(--r); padding: 16px;
-      display: flex; gap: 14px; align-items: flex-start;
-    }
-    .feat-icon {
-      width: 42px; height: 42px; border-radius: 13px;
-      display: grid; place-items: center; font-size: 20px; flex-shrink: 0;
-    }
-    .feat-icon.green { background: rgba(57,255,143,0.10); }
-    .feat-icon.purple { background: rgba(124,58,237,0.15); }
-    .feat-icon.cyan  { background: rgba(6,182,212,0.12); }
+    /* ── ADN ── */
+    .adn-card{background:linear-gradient(145deg,#0d0d20,#1a0a2e);border:1px solid rgba(124,58,237,.25);border-radius:var(--r);padding:17px;margin-bottom:13px;box-shadow:0 0 36px rgba(124,58,237,.07)}
+    .adn-title{font-size:10px;font-weight:700;color:#a78bfa;text-transform:uppercase;letter-spacing:.08em;margin-bottom:13px}
+    .adn-row{display:flex;align-items:center;gap:9px;margin-bottom:8px}
+    .adn-lbl{font-size:12px;color:var(--text2);font-weight:600;width:80px;flex-shrink:0}
+    .adn-bar-bg{flex:1;height:5px;border-radius:99px;background:rgba(255,255,255,.05)}
+    .adn-bar-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,#7c3aed,#a78bfa)}
+    .adn-val{font-size:11px;font-weight:700;color:#a78bfa;width:30px;text-align:right}
+    .clear-btn{width:100%;background:rgba(255,255,255,.04);border:1px solid var(--border);color:var(--text3);border-radius:var(--r2);padding:11px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;margin-top:11px;transition:all .15s}
+    .clear-btn:active{background:rgba(255,77,109,.08);color:var(--bad)}
 
-    .feat-title { font-size: 14px; font-weight: 700; color: var(--text); }
-    .feat-desc  { font-size: 12px; color: var(--text3); margin-top: 3px; line-height: 1.5; }
+    /* ── NAV ── */
+    .bottom-nav{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);width:min(398px,calc(100% - 24px));background:rgba(13,13,20,.94);backdrop-filter:blur(20px);border:1px solid var(--border2);box-shadow:0 20px 60px rgba(0,0,0,.5),0 0 28px rgba(57,255,143,.04);border-radius:24px;display:grid;grid-template-columns:repeat(4,1fr);padding:5px;z-index:50}
+    .nav-btn{background:transparent;border:none;color:var(--text3);font-weight:700;padding:10px 4px;border-radius:16px;font-size:11px;cursor:pointer;font-family:inherit;display:flex;flex-direction:column;align-items:center;gap:4px;transition:all .15s}
+    .nav-btn .ni{font-size:16px}
+    .nav-btn.active{background:rgba(57,255,143,.08);color:var(--neon)}
 
-    .disclaimer {
-      background: rgba(255,255,255,0.03);
-      border: 1px dashed rgba(255,255,255,0.08);
-      border-radius: 14px; padding: 12px 14px;
-      color: var(--text3); font-size: 11.5px; line-height: 1.5;
-      margin-top: 14px;
-    }
-
-    /* ─── SECTION ─── */
-    .section { margin-top: 20px; }
-    .section-title {
-      font-family: 'Syne', sans-serif;
-      font-size: 22px; font-weight: 800;
-      letter-spacing: -.5px; margin-bottom: 14px;
-      color: var(--text);
-    }
-
-    /* ─── CARD ─── */
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: var(--r); padding: 18px;
-      margin-bottom: 14px;
-    }
-
-    /* ─── INPUT ─── */
-    .input-label {
-      display: block; font-size: 13px; font-weight: 700;
-      color: var(--text2); margin-bottom: 10px;
-      text-transform: uppercase; letter-spacing: .06em;
-    }
-
-    .search-wrap { position: relative; }
-    .search-input {
-      width: 100%;
-      background: var(--bg3);
-      border: 1.5px solid var(--border2);
-      border-radius: var(--r2); padding: 15px 46px 15px 16px;
-      font-size: 15px; color: var(--text); font-family: inherit;
-      outline: none; transition: border-color .2s, box-shadow .2s;
-    }
-    .search-input::placeholder { color: var(--text3); }
-    .search-input:focus {
-      border-color: var(--neon);
-      box-shadow: 0 0 0 3px rgba(57,255,143,0.12);
-    }
-    .s-icon {
-      position: absolute; right: 15px; top: 50%;
-      transform: translateY(-50%); color: var(--neon); font-size: 18px;
-      pointer-events: none;
-    }
-
-    /* ─── CHIPS ─── */
-    .chips { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 12px; }
-    .chip {
-      background: rgba(57,255,143,0.07);
-      border: 1px solid rgba(57,255,143,0.18);
-      color: var(--neon); border-radius: 99px;
-      padding: 7px 12px; font-size: 12px; font-weight: 700;
-      cursor: pointer; font-family: inherit;
-      transition: background .15s;
-    }
-    .chip:active { background: rgba(57,255,143,0.15); }
-
-    /* ─── MODE GRID ─── */
-    .mode-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
-
-    .mode-btn {
-      background: var(--bg3); border: 1.5px solid var(--border2);
-      border-radius: var(--r2); padding: 13px 10px;
-      text-align: left; cursor: pointer; font-family: inherit;
-      transition: all .15s;
-    }
-    .mode-btn strong { display: block; font-size: 13px; color: var(--text); }
-    .mode-btn small  { color: var(--text3); font-size: 11px; font-weight: 500; margin-top: 2px; display: block; }
-
-    .mode-btn.active {
-      border-color: var(--neon);
-      background: rgba(57,255,143,0.07);
-      box-shadow: 0 0 16px rgba(57,255,143,0.1);
-    }
-    .mode-btn.active strong { color: var(--neon); }
-
-    /* ─── ANALYZE BTN ─── */
-    .analyze-btn {
-      width: 100%; margin-top: 14px;
-      background: linear-gradient(135deg, var(--neon), #00d97e);
-      color: #071a0f; border: none; border-radius: var(--r2);
-      padding: 17px; font-size: 15px; font-weight: 900;
-      cursor: pointer; font-family: inherit;
-      box-shadow: 0 0 32px rgba(57,255,143,0.28);
-      transition: opacity .15s, transform .15s;
-      letter-spacing: .02em;
-    }
-    .analyze-btn:active { opacity: .9; transform: scale(.99); }
-    .analyze-btn:disabled { opacity: .35; cursor: not-allowed; }
-
-    /* ─── SCANNER LOADER ─── */
-    .scanner {
-      display: none; flex-direction: column;
-      align-items: center; gap: 20px; padding: 32px 0;
-    }
-    .scanner.show { display: flex; }
-
-    .scanner-ring {
-      width: 72px; height: 72px; position: relative;
-    }
-    .scanner-ring::before {
-      content: '';
-      position: absolute; inset: 0; border-radius: 50%;
-      border: 3px solid rgba(57,255,143,0.12);
-    }
-    .scanner-ring::after {
-      content: '';
-      position: absolute; inset: 0; border-radius: 50%;
-      border: 3px solid transparent;
-      border-top-color: var(--neon);
-      animation: spin .7s linear infinite;
-    }
-    .scanner-core {
-      position: absolute; inset: 12px;
-      border-radius: 50%;
-      background: radial-gradient(circle, rgba(57,255,143,0.15), transparent);
-      animation: breathe 1.4s ease-in-out infinite;
-    }
-    @keyframes spin    { to { transform: rotate(360deg); } }
-    @keyframes breathe { 0%,100%{opacity:.4} 50%{opacity:1} }
-
-    .scanner-steps {
-      display: flex; flex-direction: column; gap: 8px; align-items: center;
-    }
-    .scan-step {
-      font-size: 13px; font-weight: 600; color: var(--text3);
-      display: flex; align-items: center; gap: 8px;
-    }
-    .scan-step.active { color: var(--neon); }
-    .scan-dot {
-      width: 6px; height: 6px; border-radius: 50%;
-      background: var(--text3);
-    }
-    .scan-step.active .scan-dot {
-      background: var(--neon);
-      box-shadow: 0 0 8px var(--neon);
-      animation: pulse 1s ease infinite;
-    }
-
-    /* ─── RESULT ─── */
-    .result { display: none; }
-    .result.show { display: block; animation: fadeUp .35s ease; }
-    @keyframes fadeUp {
-      from { opacity: 0; transform: translateY(14px); }
-      to   { opacity: 1; transform: translateY(0); }
-    }
-
-    /* Result banner */
-    .result-banner {
-      background: linear-gradient(145deg, #0d1f18, #0a1020);
-      border: 1px solid rgba(57,255,143,0.15);
-      border-radius: 22px; padding: 20px;
-      display: flex; justify-content: space-between; align-items: center;
-      margin-bottom: 12px;
-      box-shadow: 0 0 40px rgba(57,255,143,0.06);
-    }
-
-    .r-name {
-      font-family: 'Syne', sans-serif;
-      font-size: 22px; font-weight: 800; color: var(--text);
-      letter-spacing: -.5px;
-    }
-    .r-cat {
-      font-size: 12px; color: var(--text3); margin-top: 4px; font-weight: 600;
-    }
-
-    .r-globe {
-      width: 76px; height: 76px; border-radius: 20px;
-      display: grid; place-items: center; flex-shrink: 0;
-      font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 800;
-      position: relative;
-    }
-    .r-globe.good {
-      background: rgba(57,255,143,0.1);
-      border: 1.5px solid rgba(57,255,143,0.3);
-      color: var(--neon);
-      box-shadow: 0 0 24px rgba(57,255,143,0.15);
-    }
-    .r-globe.mid {
-      background: rgba(245,158,11,0.1);
-      border: 1.5px solid rgba(245,158,11,0.3);
-      color: #f59e0b;
-    }
-    .r-globe.bad {
-      background: rgba(255,77,109,0.1);
-      border: 1.5px solid rgba(255,77,109,0.3);
-      color: var(--bad);
-    }
-
-    /* Score row */
-    .score-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
-    .score-box {
-      background: var(--card2); border: 1px solid var(--border);
-      border-radius: var(--r2); padding: 14px;
-    }
-    .score-box-lbl { font-size: 11px; font-weight: 700; color: var(--text3); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 6px; }
-    .score-box-val {
-      font-family: 'Syne', sans-serif; font-size: 26px; font-weight: 800; color: var(--text);
-    }
-
-    /* Radar */
-    .radar-wrap {
-      background: var(--card2); border: 1px solid var(--border);
-      border-radius: var(--r); padding: 16px; margin-bottom: 12px;
-    }
-    .radar-title { font-size: 11px; font-weight: 700; color: var(--text3); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 14px; }
-    .radar-svg { display: block; margin: 0 auto; }
-
-    /* Nutrition bars */
-    .nutri-wrap {
-      background: var(--card2); border: 1px solid var(--border);
-      border-radius: var(--r); padding: 16px; margin-bottom: 12px;
-    }
-    .nutri-header { font-size: 11px; font-weight: 700; color: var(--text3); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 14px; }
-
-    .nutri-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
-    .nutri-lbl { font-size: 12px; font-weight: 700; color: var(--text2); width: 80px; flex-shrink: 0; }
-    .nutri-bar-bg {
-      flex: 1; height: 6px; border-radius: 99px;
-      background: rgba(255,255,255,0.06);
-    }
-    .nutri-bar-fill { height: 100%; border-radius: 99px; transition: width .8s cubic-bezier(.34,1.56,.64,1); }
-    .nutri-pill {
-      font-size: 10px; font-weight: 800; padding: 3px 8px;
-      border-radius: 99px; width: 58px; text-align: center; flex-shrink: 0;
-    }
-
-    .lv-low  { background: rgba(57,255,143,0.12); color: var(--neon); }
-    .lv-med  { background: rgba(245,158,11,0.12); color: #f59e0b; }
-    .lv-high { background: rgba(255,77,109,0.12); color: var(--bad); }
-
-    .bar-low  { background: linear-gradient(90deg, #39ff8f, #00d97e); }
-    .bar-med  { background: linear-gradient(90deg, #fbbf24, #f59e0b); }
-    .bar-high { background: linear-gradient(90deg, #ff4d6d, #dc2626); }
-
-    /* Advice */
-    .advice-block {
-      background: rgba(57,255,143,0.05);
-      border: 1px solid rgba(57,255,143,0.15);
-      border-radius: var(--r); padding: 16px; margin-bottom: 10px;
-    }
-    .advice-block h4 { font-size: 12px; font-weight: 800; color: var(--neon); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 8px; }
-    .advice-block p  { font-size: 13px; color: var(--text2); line-height: 1.6; }
-
-    .alt-block {
-      background: rgba(124,58,237,0.07);
-      border: 1px solid rgba(124,58,237,0.2);
-      border-radius: var(--r); padding: 16px; margin-bottom: 12px;
-    }
-    .alt-block h4 { font-size: 12px; font-weight: 800; color: #a78bfa; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 8px; }
-    .alt-block p  { font-size: 13px; color: var(--text2); line-height: 1.6; }
-
-    /* AI badge */
-    .ai-badge {
-      display: inline-flex; align-items: center; gap: 6px;
-      background: rgba(57,255,143,0.08);
-      border: 1px solid rgba(57,255,143,0.2);
-      color: var(--neon); font-size: 11px; font-weight: 700;
-      padding: 5px 11px; border-radius: 99px; margin-bottom: 12px;
-    }
-
-    /* ─── ERROR ─── */
-    .error-box {
-      background: rgba(255,77,109,0.08);
-      border: 1px solid rgba(255,77,109,0.25);
-      border-radius: var(--r2); padding: 14px;
-      color: #ff6b87; font-size: 13px; font-weight: 600;
-      line-height: 1.5; display: none; margin-top: 12px;
-    }
-    .error-box.show { display: block; }
-
-    /* ─── HISTORY ─── */
-    .history-item {
-      display: flex; justify-content: space-between; align-items: center;
-      gap: 12px; padding: 14px 0;
-      border-bottom: 1px solid var(--border);
-    }
-    .history-item:last-child { border-bottom: none; }
-    .h-name { font-size: 14px; font-weight: 700; color: var(--text); }
-    .h-meta { color: var(--text3); font-size: 11px; font-weight: 600; margin-top: 3px; }
-    .h-score {
-      padding: 6px 10px; border-radius: 99px;
-      font-weight: 800; font-size: 12px; white-space: nowrap;
-    }
-    .h-score.good { background: rgba(57,255,143,0.12); color: var(--neon); }
-    .h-score.mid  { background: rgba(245,158,11,0.12);  color: #f59e0b; }
-    .h-score.bad  { background: rgba(255,77,109,0.12);  color: var(--bad); }
-
-    .history-empty { color: var(--text3); font-size: 13px; font-weight: 600; padding: 16px 0; text-align: center; }
-
-    /* ADN Profile Card */
-    .adn-card {
-      background: linear-gradient(145deg, #0d0d20, #1a0a2e);
-      border: 1px solid rgba(124,58,237,0.25);
-      border-radius: var(--r); padding: 18px; margin-bottom: 14px;
-      box-shadow: 0 0 40px rgba(124,58,237,0.08);
-    }
-    .adn-title { font-size: 11px; font-weight: 700; color: #a78bfa; text-transform: uppercase; letter-spacing: .08em; margin-bottom: 14px; }
-    .adn-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
-    .adn-lbl { font-size: 12px; color: var(--text2); font-weight: 600; width: 80px; flex-shrink: 0; }
-    .adn-bar-bg { flex: 1; height: 5px; border-radius: 99px; background: rgba(255,255,255,0.05); }
-    .adn-bar-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, #7c3aed, #a78bfa); }
-    .adn-val { font-size: 11px; font-weight: 700; color: #a78bfa; width: 32px; text-align: right; }
-
-    .clear-btn {
-      width: 100%; background: rgba(255,255,255,0.04);
-      border: 1px solid var(--border); color: var(--text3);
-      border-radius: var(--r2); padding: 12px;
-      font-size: 13px; font-weight: 700; cursor: pointer;
-      font-family: inherit; margin-top: 12px;
-      transition: background .15s;
-    }
-    .clear-btn:active { background: rgba(255,77,109,0.08); color: var(--bad); }
-
-    /* ─── NAV ─── */
-    .bottom-nav {
-      position: fixed; bottom: 12px; left: 50%;
-      transform: translateX(-50%);
-      width: min(398px, calc(100% - 24px));
-      background: rgba(13,13,20,0.92);
-      backdrop-filter: blur(20px);
-      border: 1px solid var(--border2);
-      box-shadow: 0 20px 60px rgba(0,0,0,0.5), 0 0 30px rgba(57,255,143,0.04);
-      border-radius: 24px;
-      display: grid; grid-template-columns: repeat(3, 1fr);
-      padding: 6px; z-index: 50;
-    }
-
-    .nav-btn {
-      background: transparent; border: none;
-      color: var(--text3); font-weight: 700;
-      padding: 11px 6px; border-radius: 17px;
-      font-size: 12px; cursor: pointer; font-family: inherit;
-      display: flex; flex-direction: column; align-items: center; gap: 4px;
-      transition: all .15s;
-    }
-    .nav-btn .ni { font-size: 17px; }
-    .nav-btn.active {
-      background: rgba(57,255,143,0.08);
-      color: var(--neon);
-    }
-
-    @media (max-width: 360px) {
-      .mode-grid { grid-template-columns: 1fr; }
-      .hero h1 { font-size: 38px; }
-      .hero-stats { grid-template-columns: 1fr 1fr; }
-    }
+    @media(max-width:360px){.mode-grid{grid-template-columns:1fr}.hero h1{font-size:38px}.hero-stats{grid-template-columns:1fr 1fr}}
   </style>
 </head>
 <body>
 
 <main class="app">
 
-  <!-- ══════ HOME ══════ -->
+  <!-- ══ HOME ══ -->
   <section id="homeScreen" class="screen active">
     <div class="hero">
       <div class="hero-inner">
         <div class="hero-badge">Coach IA · Nutrition</div>
         <h1>Food<em>Lens</em></h1>
-        <p class="hero-sub">Votre coach nutritionnel IA. Analyse n'importe quel produit, construit votre profil, vous guide vers le futur.</p>
-
+        <p class="hero-sub">Votre coach nutritionnel IA. Analysez, comparez, progressez — le futur de l'alimentation consciente.</p>
         <div class="hero-stats">
-          <div class="h-stat">
-            <div class="h-stat-val" id="statTotal">0</div>
-            <div class="h-stat-lbl">Analyses</div>
-          </div>
-          <div class="h-stat">
-            <div class="h-stat-val" id="statStreak">0</div>
-            <div class="h-stat-lbl">Jours</div>
-          </div>
-          <div class="h-stat">
-            <div class="h-stat-val" id="statAvg">—</div>
-            <div class="h-stat-lbl">Score moy.</div>
-          </div>
+          <div class="h-stat"><div class="h-stat-val" id="statTotal">0</div><div class="h-stat-lbl">Analyses</div></div>
+          <div class="h-stat"><div class="h-stat-val" id="statStreak">0</div><div class="h-stat-lbl">Jours streak</div></div>
+          <div class="h-stat"><div class="h-stat-val" id="statAvg">—</div><div class="h-stat-lbl">Score moy.</div></div>
         </div>
-
         <div class="hero-actions">
-          <button class="btn-primary" onclick="goTo('analyzeScreen')">Scanner un produit →</button>
-          <button class="btn-ghost" onclick="goTo('historyScreen')">Mon profil nutritionnel</button>
+          <button class="btn-primary" onclick="goTo('analyzeScreen');setTimeout(()=>document.getElementById('productInput').focus(),200)">Scanner un produit →</button>
+          <button class="btn-ghost" onclick="goTo('profileScreen')">Mon profil nutritionnel</button>
         </div>
       </div>
     </div>
 
-    <div class="streak-card" id="streakCard">
+    <div class="streak-card">
       <div class="streak-flame">🔥</div>
       <div class="streak-info">
         <div class="streak-val"><span id="streakDays">0</span> jour streak</div>
-        <div class="streak-lbl">Continuez à analyser chaque jour</div>
+        <div class="streak-lbl">Analysez chaque jour pour maintenir votre streak</div>
         <div class="streak-dots" id="streakDots"></div>
       </div>
     </div>
 
     <div class="features">
-      <div class="feature-card">
-        <div class="feat-icon green">🧬</div>
-        <div>
-          <div class="feat-title">Profil ADN nutritionnel</div>
-          <div class="feat-desc">L'IA construit votre profil unique basé sur vos habitudes. Plus vous analysez, plus il est précis.</div>
-        </div>
-      </div>
-      <div class="feature-card">
-        <div class="feat-icon purple">🎯</div>
-        <div>
-          <div class="feat-title">Analyse illimitée</div>
-          <div class="feat-desc">Nutella, produit inconnu, plat cuisiné — Claude IA reconnaît tout et donne une analyse réelle.</div>
-        </div>
-      </div>
-      <div class="feature-card">
-        <div class="feat-icon cyan">⚡</div>
-        <div>
-          <div class="feat-title">Conseils personnalisés</div>
-          <div class="feat-desc">Votre mode (budget, sport, poids) influence chaque conseil. Pas de généralités.</div>
-        </div>
-      </div>
+      <div class="feature-card"><div class="feat-icon cyan">📷</div><div><div class="feat-title">Scanner code-barre</div><div class="feat-desc">Pointez votre caméra sur un produit — FoodLens récupère les vraies données nutritionnelles.</div></div></div>
+      <div class="feature-card"><div class="feat-icon green">🧬</div><div><div class="feat-title">Profil ADN nutritionnel</div><div class="feat-desc">Votre profil unique se construit automatiquement à chaque analyse.</div></div></div>
+      <div class="feature-card"><div class="feat-icon purple">⚔️</div><div><div class="feat-title">Comparaison de produits</div><div class="feat-desc">Comparez 2 produits côte à côte — l'IA vous dit lequel choisir.</div></div></div>
+      <div class="feature-card"><div class="feat-icon orange">⚡</div><div><div class="feat-title">Conseils personnalisés</div><div class="feat-desc">Budget, sport, poids — chaque conseil s'adapte à votre objectif.</div></div></div>
     </div>
-
-    <div class="disclaimer">
-      FoodLens utilise l'IA pour des analyses indicatives. Ne remplace pas un avis médical ou nutritionnel professionnel.
-    </div>
+    <div class="disclaimer">FoodLens utilise l'IA pour des analyses indicatives. Ne remplace pas un avis médical ou nutritionnel professionnel.</div>
   </section>
 
-  <!-- ══════ ANALYZE ══════ -->
+  <!-- ══ SCANNER / ANALYZE ══ -->
   <section id="analyzeScreen" class="screen">
     <div class="section">
       <h2 class="section-title">Scanner un produit</h2>
 
       <div class="card">
-        <label class="input-label" for="productInput">Nom du produit</label>
-        <div class="search-wrap">
-          <input id="productInput" class="search-input" type="text"
-            placeholder="Nutella, jambon blanc, tofu fumé…"
-            onkeydown="if(event.key==='Enter')doAnalyze()"/>
-          <span class="s-icon">⌬</span>
+        <!-- TAB: Manuel / Code-barre -->
+        <div class="tab-switcher">
+          <button class="tab-btn active" id="tabManual" onclick="switchTab('manual')">✏️ Nom du produit</button>
+          <button class="tab-btn" id="tabBarcode" onclick="switchTab('barcode')">📷 Code-barre</button>
         </div>
 
-        <div class="chips">
-          <button class="chip" onclick="quick('Nutella')">Nutella</button>
-          <button class="chip" onclick="quick('Coca-Cola')">Coca-Cola</button>
-          <button class="chip" onclick="quick('Yaourt nature')">Yaourt</button>
-          <button class="chip" onclick="quick('Pâtes complètes')">Pâtes</button>
-          <button class="chip" onclick="quick('Chips')">Chips</button>
-          <button class="chip" onclick="quick('Saumon fumé')">Saumon</button>
-          <button class="chip" onclick="quick('Tofu')">Tofu</button>
+        <!-- MANUEL -->
+        <div id="panelManual">
+          <label class="input-label" for="productInput">Tapez le nom</label>
+          <div class="search-wrap">
+            <input id="productInput" class="search-input" type="text"
+              placeholder="Nutella, jambon blanc, tofu fumé…"
+              onkeydown="if(event.key==='Enter')doAnalyze()"/>
+            <span class="s-icon">⌬</span>
+          </div>
+          <div class="chips">
+            <button class="chip" onclick="quick('Nutella')">Nutella</button>
+            <button class="chip" onclick="quick('Coca-Cola')">Coca-Cola</button>
+            <button class="chip" onclick="quick('Yaourt nature')">Yaourt</button>
+            <button class="chip" onclick="quick('Pâtes complètes')">Pâtes</button>
+            <button class="chip" onclick="quick('Chips')">Chips</button>
+            <button class="chip" onclick="quick('Saumon fumé')">Saumon</button>
+            <button class="chip" onclick="quick('Tofu')">Tofu</button>
+          </div>
+        </div>
+
+        <!-- BARCODE -->
+        <div id="panelBarcode" style="display:none">
+          <label class="input-label">Produit détecté</label>
+          <div class="search-wrap">
+            <input id="barcodeProductName" class="search-input" type="text"
+              placeholder="Pointez la caméra sur un code-barre…" readonly/>
+            <span class="s-icon">📦</span>
+          </div>
+          <div class="barcode-section">
+            <button class="scan-btn" onclick="openBarcode()">
+              <span class="scan-icon">📷</span>
+              Ouvrir la caméra et scanner
+            </button>
+          </div>
+          <div id="barcodeStatus" style="font-size:12px;color:var(--text3);margin-top:10px;text-align:center;font-weight:600"></div>
         </div>
 
         <div class="mode-grid">
-          <button class="mode-btn active" data-mode="equilibre" onclick="setMode(this,'equilibre')">
-            <strong>⚖️ Équilibre</strong><small>Choix quotidien</small>
-          </button>
-          <button class="mode-btn" data-mode="budget" onclick="setMode(this,'budget')">
-            <strong>💶 Budget</strong><small>Dépenser moins</small>
-          </button>
-          <button class="mode-btn" data-mode="poids" onclick="setMode(this,'poids')">
-            <strong>🎯 Perte de poids</strong><small>Calories</small>
-          </button>
-          <button class="mode-btn" data-mode="sport" onclick="setMode(this,'sport')">
-            <strong>🏋️ Sport</strong><small>Protéines</small>
-          </button>
+          <button class="mode-btn active" data-mode="equilibre" onclick="setMode(this,'equilibre')"><strong>⚖️ Équilibre</strong><small>Choix quotidien</small></button>
+          <button class="mode-btn" data-mode="budget" onclick="setMode(this,'budget')"><strong>💶 Budget</strong><small>Dépenser moins</small></button>
+          <button class="mode-btn" data-mode="poids" onclick="setMode(this,'poids')"><strong>🎯 Perte de poids</strong><small>Calories</small></button>
+          <button class="mode-btn" data-mode="sport" onclick="setMode(this,'sport')"><strong>🏋️ Sport</strong><small>Protéines</small></button>
         </div>
 
-        <button class="analyze-btn" id="analyzeBtn" onclick="doAnalyze()">
-          Analyser avec l'IA →
-        </button>
-
+        <button class="analyze-btn" id="analyzeBtn" onclick="doAnalyze()">Analyser avec l'IA →</button>
         <div class="error-box" id="errorBox"></div>
       </div>
 
-      <!-- SCANNER LOADER -->
+      <!-- LOADER -->
       <div class="scanner" id="scanner">
         <div class="scanner-ring"><div class="scanner-core"></div></div>
         <div class="scanner-steps">
@@ -708,62 +370,60 @@
       <!-- RESULT -->
       <div id="resultCard" class="result">
         <div class="ai-badge">✦ Analysé par FoodLens IA</div>
-
         <div class="result-banner">
-          <div>
-            <div class="r-name" id="rName">—</div>
-            <div class="r-cat" id="rCat">—</div>
-          </div>
+          <div><div class="r-name" id="rName">—</div><div class="r-cat" id="rCat">—</div></div>
           <div class="r-globe" id="rGlobe">—</div>
         </div>
-
         <div class="score-row">
-          <div class="score-box">
-            <div class="score-box-lbl">Santé</div>
-            <div class="score-box-val" id="rHealth">—</div>
-          </div>
-          <div class="score-box">
-            <div class="score-box-lbl">Budget</div>
-            <div class="score-box-val" id="rBudget">—</div>
-          </div>
+          <div class="score-box"><div class="score-box-lbl">Santé</div><div class="score-box-val" id="rHealth">—</div></div>
+          <div class="score-box"><div class="score-box-lbl">Budget</div><div class="score-box-val" id="rBudget">—</div></div>
         </div>
-
-        <!-- Radar SVG -->
         <div class="radar-wrap">
           <div class="radar-title">Radar nutritionnel</div>
           <svg class="radar-svg" id="radarSvg" width="200" height="200" viewBox="0 0 200 200"></svg>
         </div>
-
         <div class="nutri-wrap">
           <div class="nutri-header">Détail nutritionnel</div>
           <div id="nutriRows"></div>
         </div>
-
-        <div class="advice-block">
-          <h4>💡 Conseil FoodLens</h4>
-          <p id="rAdvice">—</p>
-        </div>
-
-        <div class="alt-block">
-          <h4>🔄 Alternative intelligente</h4>
-          <p id="rAlt">—</p>
-        </div>
-
-        <div class="disclaimer">Analyse IA indicative. Les valeurs peuvent varier selon les marques.</div>
+        <div class="advice-block"><h4>💡 Conseil FoodLens</h4><p id="rAdvice">—</p></div>
+        <div class="alt-block"><h4>🔄 Alternative intelligente</h4><p id="rAlt">—</p></div>
+        <button class="scan-btn" style="margin-top:4px" onclick="addToCompare()">⚔️ Ajouter à la comparaison</button>
+        <div class="disclaimer">Analyse IA indicative. Valeurs peuvent varier selon les marques.</div>
       </div>
     </div>
   </section>
 
-  <!-- ══════ HISTORY / PROFIL ══════ -->
-  <section id="historyScreen" class="screen">
+  <!-- ══ COMPARE ══ -->
+  <section id="compareScreen" class="screen">
+    <div class="section">
+      <h2 class="section-title">Comparer 2 produits</h2>
+      <div class="card">
+        <div class="compare-grid">
+          <div class="compare-slot" id="slot0" onclick="goToAnalyzeForSlot(0)">
+            <div class="compare-plus">+</div>
+            <div class="compare-hint">Produit A</div>
+          </div>
+          <div class="compare-slot" id="slot1" onclick="goToAnalyzeForSlot(1)">
+            <div class="compare-plus">+</div>
+            <div class="compare-hint">Produit B</div>
+          </div>
+        </div>
+        <div id="compareResult"></div>
+        <button class="compare-reset" onclick="resetCompare()">🗑 Réinitialiser</button>
+      </div>
+      <div class="disclaimer">Ajoutez des produits depuis l'onglet Scanner, puis comparez.</div>
+    </div>
+  </section>
+
+  <!-- ══ PROFILE ══ -->
+  <section id="profileScreen" class="screen">
     <div class="section">
       <h2 class="section-title">Mon profil</h2>
-
       <div class="adn-card" id="adnCard">
         <div class="adn-title">🧬 ADN Nutritionnel</div>
-        <div id="adnRows"><div class="history-empty">Analysez des produits pour construire votre profil.</div></div>
+        <div id="adnRows"><div style="color:var(--text3);font-size:13px;text-align:center;padding:12px">Analysez des produits pour construire votre profil ADN.</div></div>
       </div>
-
       <h2 class="section-title" style="margin-top:0">Historique</h2>
       <div class="card">
         <div id="historyList"></div>
@@ -771,35 +431,58 @@
       </div>
     </div>
   </section>
-
 </main>
 
 <!-- NAV -->
 <nav class="bottom-nav">
-  <button id="navHome" class="nav-btn active" onclick="goTo('homeScreen')">
-    <span class="ni">⌂</span>Accueil
-  </button>
-  <button id="navAnalyze" class="nav-btn" onclick="goTo('analyzeScreen')">
-    <span class="ni">⌬</span>Scanner
-  </button>
-  <button id="navHistory" class="nav-btn" onclick="goTo('historyScreen')">
-    <span class="ni">◈</span>Profil
-  </button>
+  <button id="navHome" class="nav-btn active" onclick="goTo('homeScreen')"><span class="ni">⌂</span>Accueil</button>
+  <button id="navAnalyze" class="nav-btn" onclick="goTo('analyzeScreen')"><span class="ni">⌬</span>Scanner</button>
+  <button id="navCompare" class="nav-btn" onclick="goTo('compareScreen')"><span class="ni">⚔</span>Comparer</button>
+  <button id="navProfile" class="nav-btn" onclick="goTo('profileScreen')"><span class="ni">◈</span>Profil</button>
 </nav>
+
+<!-- BARCODE MODAL -->
+<div class="barcode-modal" id="barcodeModal">
+  <div class="barcode-container">
+    <video id="barcodeVideo" playsinline autoplay muted></video>
+    <div class="barcode-overlay">
+      <div class="barcode-frame"><div class="barcode-line"></div></div>
+    </div>
+  </div>
+  <div class="barcode-hint">Centrez le code-barre dans le cadre</div>
+  <div class="barcode-result-hint" id="barcodeResultHint"></div>
+  <button class="barcode-close" onclick="closeBarcode()">Fermer</button>
+</div>
 
 <script>
 // ── STATE ──
 let mode = 'equilibre';
+let currentTab = 'manual';
+let compareSlots = [null, null];
+let targetSlot = -1;
+let lastResult = null;
+let barcodeReader = null;
+let barcodeStream = null;
 
 // ── NAV ──
 function goTo(id) {
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
   document.getElementById(id).classList.add('active');
   document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
-  const map = { homeScreen:'navHome', analyzeScreen:'navAnalyze', historyScreen:'navHistory' };
+  const map = { homeScreen:'navHome', analyzeScreen:'navAnalyze', compareScreen:'navCompare', profileScreen:'navProfile' };
   if (map[id]) document.getElementById(map[id]).classList.add('active');
-  if (id === 'historyScreen') { renderHistory(); renderADN(); }
+  if (id === 'profileScreen') { renderHistory(); renderADN(); }
   if (id === 'homeScreen') updateHomeStats();
+  if (id === 'compareScreen') renderCompare();
+}
+
+// ── TABS ──
+function switchTab(tab) {
+  currentTab = tab;
+  document.getElementById('tabManual').classList.toggle('active', tab === 'manual');
+  document.getElementById('tabBarcode').classList.toggle('active', tab === 'barcode');
+  document.getElementById('panelManual').style.display = tab === 'manual' ? '' : 'none';
+  document.getElementById('panelBarcode').style.display = tab === 'barcode' ? '' : 'none';
 }
 
 // ── MODE ──
@@ -808,20 +491,102 @@ function setMode(btn, m) {
   document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
 }
+function quick(name) { document.getElementById('productInput').value = name; doAnalyze(); }
 
-function quick(name) {
-  document.getElementById('productInput').value = name;
-  doAnalyze();
+// ── BARCODE SCANNER ──
+async function openBarcode() {
+  const modal = document.getElementById('barcodeModal');
+  modal.classList.add('show');
+  document.getElementById('barcodeResultHint').textContent = '';
+
+  try {
+    barcodeStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } }
+    });
+    const video = document.getElementById('barcodeVideo');
+    video.srcObject = barcodeStream;
+
+    // Try native BarcodeDetector first
+    if ('BarcodeDetector' in window) {
+      const detector = new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'qr_code'] });
+      const scanLoop = async () => {
+        if (!modal.classList.contains('show')) return;
+        try {
+          const barcodes = await detector.detect(video);
+          if (barcodes.length > 0) {
+            const code = barcodes[0].rawValue;
+            document.getElementById('barcodeResultHint').textContent = `✓ Code détecté : ${code}`;
+            await lookupBarcode(code);
+            return;
+          }
+        } catch(e) {}
+        requestAnimationFrame(scanLoop);
+      };
+      video.addEventListener('loadedmetadata', () => requestAnimationFrame(scanLoop));
+    } else if (typeof ZXing !== 'undefined') {
+      // Fallback ZXing
+      barcodeReader = new ZXing.BrowserMultiFormatReader();
+      barcodeReader.decodeFromStream(barcodeStream, video, async (result, err) => {
+        if (result) {
+          document.getElementById('barcodeResultHint').textContent = `✓ Code : ${result.text}`;
+          await lookupBarcode(result.text);
+        }
+      });
+    } else {
+      // Manual fallback: prompt
+      closeBarcode();
+      const code = prompt('Entrez le code-barre manuellement :');
+      if (code) await lookupBarcode(code.trim());
+    }
+  } catch(e) {
+    closeBarcode();
+    showError('Caméra inaccessible. Vérifiez les permissions ou utilisez la saisie manuelle.');
+  }
+}
+
+async function lookupBarcode(barcode) {
+  document.getElementById('barcodeResultHint').textContent = `Recherche du produit…`;
+  try {
+    const res = await fetch(`https://world.openfoodfacts.org/api/v0/product/${barcode}.json`);
+    const data = await res.json();
+    if (data.status === 1 && data.product) {
+      const p = data.product;
+      const name = p.product_name_fr || p.product_name || p.generic_name || `Produit ${barcode}`;
+      document.getElementById('barcodeProductName').value = name;
+      document.getElementById('barcodeResultHint').textContent = `✓ ${name}`;
+      document.getElementById('barcodeStatus').textContent = `Produit trouvé : ${name}`;
+      setTimeout(() => closeBarcode(), 1200);
+    } else {
+      document.getElementById('barcodeResultHint').textContent = `Produit inconnu — code : ${barcode}`;
+      document.getElementById('barcodeProductName').value = `Produit ${barcode}`;
+      setTimeout(() => closeBarcode(), 1500);
+    }
+  } catch(e) {
+    document.getElementById('barcodeResultHint').textContent = 'Erreur réseau. Réessayez.';
+  }
+}
+
+function closeBarcode() {
+  const modal = document.getElementById('barcodeModal');
+  modal.classList.remove('show');
+  if (barcodeReader) { try { barcodeReader.reset(); } catch(e){} barcodeReader = null; }
+  if (barcodeStream) { barcodeStream.getTracks().forEach(t => t.stop()); barcodeStream = null; }
+  const video = document.getElementById('barcodeVideo');
+  video.srcObject = null;
+}
+
+// ── GET PRODUCT NAME ──
+function getProductName() {
+  if (currentTab === 'barcode') return document.getElementById('barcodeProductName').value.trim();
+  return document.getElementById('productInput').value.trim();
 }
 
 // ── ANALYZE ──
 async function doAnalyze() {
-  const input = document.getElementById('productInput').value.trim();
-  if (!input) { showError("Saisis le nom d'un produit."); return; }
+  const input = getProductName();
+  if (!input) { showError("Saisis le nom d'un produit ou scanne un code-barre."); return; }
 
-  setLoading(true);
-  hideError();
-  hideResult();
+  setLoading(true); hideError(); hideResult();
 
   const modeDesc = {
     equilibre: "alimentation équilibrée au quotidien",
@@ -830,282 +595,217 @@ async function doAnalyze() {
     sport:     "pratique sportive, cherche les protéines"
   }[mode];
 
-  const prompt = `Expert en nutrition. Analyse "${input}" pour quelqu'un avec objectif : ${modeDesc}.
-Réponds UNIQUEMENT en JSON valide, sans texte, sans markdown.
-{
-  "name": "nom propre du produit",
-  "category": "catégorie courte",
-  "health": <1-10>,
-  "budget": <1-10>,
-  "nutrients": {
-    "calories": "<Faible|Moyen|Élevé>",
-    "sucre": "<Faible|Moyen|Élevé>",
-    "sel": "<Faible|Moyen|Élevé>",
-    "graisses": "<Faible|Moyen|Élevé>",
-    "proteines": "<Faible|Moyen|Élevé>",
-    "fibres": "<Faible|Moyen|Élevé>"
-  },
-  "advice": "Conseil personnalisé selon l'objectif. 2-3 phrases, bienveillant et concret.",
-  "alternative": "1-3 alternatives concrètes et accessibles avec courte explication."
-}`;
+  const prompt = `Expert en nutrition. Analyse "${input}" pour objectif : ${modeDesc}.
+Réponds UNIQUEMENT en JSON valide sans texte ni markdown.
+{"name":"nom propre","category":"catégorie courte","health":<1-10>,"budget":<1-10>,"nutrients":{"calories":"<Faible|Moyen|Élevé>","sucre":"<Faible|Moyen|Élevé>","sel":"<Faible|Moyen|Élevé>","graisses":"<Faible|Moyen|Élevé>","proteines":"<Faible|Moyen|Élevé>","fibres":"<Faible|Moyen|Élevé>"},"advice":"Conseil 2-3 phrases bienveillant et concret.","alternative":"1-3 alternatives concrètes avec explication courte."}`;
 
   try {
     const res = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        model: 'claude-sonnet-4-6',
-        max_tokens: 1000,
-        messages: [{ role: 'user', content: prompt }]
-      })
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({ model:'claude-sonnet-4-6', max_tokens:1000, messages:[{role:'user',content:prompt}] })
     });
-
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({}));
-      throw new Error(err.error?.message || `Erreur ${res.status}`);
-    }
-
+    if (!res.ok) { const e = await res.json().catch(()=>({})); throw new Error(e.error?.message||`Erreur ${res.status}`); }
     const data = await res.json();
-    const raw  = data.content?.find(b => b.type === 'text')?.text || '';
-    const clean = raw.replace(/```json|```/g, '').trim();
-    const product = JSON.parse(clean);
+    const raw  = data.content?.find(b=>b.type==='text')?.text||'';
+    const product = JSON.parse(raw.replace(/```json|```/g,'').trim());
+
+    lastResult = { name: product.name||input, category: product.category, health: product.health, budget: product.budget, score: Math.round((product.health+product.budget)/2), mode };
 
     displayResult(input, product);
     saveHistory(input, product);
     updateHomeStats();
 
+    if (targetSlot >= 0) {
+      compareSlots[targetSlot] = lastResult;
+      targetSlot = -1;
+      renderCompare();
+    }
   } catch(e) {
     console.error(e);
     showError(`Erreur : ${e.message}. Vérifie ta connexion.`);
-  } finally {
-    setLoading(false);
-  }
+  } finally { setLoading(false); }
 }
 
 // ── DISPLAY ──
 function displayResult(raw, p) {
-  const avg = Math.round((p.health + p.budget) / 2);
-  const cls = avg >= 7 ? 'good' : avg >= 5 ? 'mid' : 'bad';
-
-  document.getElementById('rName').textContent = p.name || raw;
-  document.getElementById('rCat').textContent  = p.category || '—';
-
+  const avg = Math.round((p.health+p.budget)/2);
+  const cls = avg>=7?'good':avg>=5?'mid':'bad';
+  document.getElementById('rName').textContent = p.name||raw;
+  document.getElementById('rCat').textContent  = p.category||'—';
   const globe = document.getElementById('rGlobe');
-  globe.textContent  = avg + '/10';
-  globe.className    = 'r-globe ' + cls;
-
-  document.getElementById('rHealth').textContent = (p.health||'—') + '/10';
-  document.getElementById('rBudget').textContent = (p.budget||'—') + '/10';
-  document.getElementById('rAdvice').textContent = p.advice  || '—';
-  document.getElementById('rAlt').textContent    = p.alternative || '—';
-
-  buildNutri(p.nutrients || {});
-  buildRadar(p.nutrients || {}, p.health, p.budget);
-
+  globe.textContent = avg+'/10'; globe.className = 'r-globe '+cls;
+  document.getElementById('rHealth').textContent = (p.health||'—')+'/10';
+  document.getElementById('rBudget').textContent = (p.budget||'—')+'/10';
+  document.getElementById('rAdvice').textContent = p.advice||'—';
+  document.getElementById('rAlt').textContent    = p.alternative||'—';
+  buildNutri(p.nutrients||{});
+  buildRadar(p.nutrients||{}, p.health, p.budget);
   document.getElementById('resultCard').classList.add('show');
-  setTimeout(() => document.getElementById('resultCard').scrollIntoView({ behavior:'smooth', block:'nearest' }), 80);
+  setTimeout(()=>document.getElementById('resultCard').scrollIntoView({behavior:'smooth',block:'nearest'}),80);
 }
 
-const NUTRI_LABELS = {
-  calories:'Calories', sucre:'Sucre', sel:'Sel',
-  graisses:'Graisses', proteines:'Protéines', fibres:'Fibres'
-};
-const BAR_W   = { Faible:'22%', Moyen:'55%', Élevé:'90%' };
-const BAR_CLS = { Faible:'bar-low', Moyen:'bar-med', Élevé:'bar-high' };
-const PILL_CLS = { Faible:'lv-low', Moyen:'lv-med', Élevé:'lv-high' };
-
+// ── NUTRI ──
+const NUTRI_LABELS = {calories:'Calories',sucre:'Sucre',sel:'Sel',graisses:'Graisses',proteines:'Protéines',fibres:'Fibres'};
+const BAR_W={Faible:'22%',Moyen:'55%',Élevé:'90%'};
+const BAR_CLS={Faible:'bar-low',Moyen:'bar-med',Élevé:'bar-high'};
+const PILL_CLS={Faible:'lv-low',Moyen:'lv-med',Élevé:'lv-high'};
 function buildNutri(n) {
-  const el = document.getElementById('nutriRows');
-  el.innerHTML = '';
-  for (const [k, lbl] of Object.entries(NUTRI_LABELS)) {
-    const v = n[k] || 'Moyen';
-    const row = document.createElement('div');
-    row.className = 'nutri-row';
-    row.innerHTML = `
-      <span class="nutri-lbl">${lbl}</span>
-      <div class="nutri-bar-bg"><div class="nutri-bar-fill ${BAR_CLS[v]||'bar-med'}" style="width:0" data-w="${BAR_W[v]||'50%'}"></div></div>
-      <span class="nutri-pill ${PILL_CLS[v]||'lv-med'}">${v}</span>`;
+  const el = document.getElementById('nutriRows'); el.innerHTML='';
+  for(const [k,lbl] of Object.entries(NUTRI_LABELS)){
+    const v=n[k]||'Moyen';
+    const row=document.createElement('div'); row.className='nutri-row';
+    row.innerHTML=`<span class="nutri-lbl">${lbl}</span><div class="nutri-bar-bg"><div class="nutri-bar-fill ${BAR_CLS[v]||'bar-med'}" style="width:0" data-w="${BAR_W[v]||'50%'}"></div></div><span class="nutri-pill ${PILL_CLS[v]||'lv-med'}">${v}</span>`;
     el.appendChild(row);
   }
-  // animate bars
-  setTimeout(() => {
-    el.querySelectorAll('.nutri-bar-fill').forEach(b => { b.style.width = b.dataset.w; });
-  }, 60);
+  setTimeout(()=>{ el.querySelectorAll('.nutri-bar-fill').forEach(b=>{b.style.width=b.dataset.w;}); },60);
 }
 
-// ── RADAR SVG ──
+// ── RADAR ──
 function buildRadar(n, health, budget) {
-  const svg = document.getElementById('radarSvg');
-  const cx = 100, cy = 100, r = 78;
-  const labels = ['Santé', 'Budget', 'Protéines', 'Fibres', 'Faible sucre', 'Faible sel'];
-
-  const val2score = v => v === 'Faible' ? 0.85 : v === 'Moyen' ? 0.55 : 0.2;
-  const scores = [
-    health / 10,
-    budget / 10,
-    val2score(n.proteines),
-    val2score(n.fibres),
-    n.sucre === 'Faible' ? 0.9 : n.sucre === 'Moyen' ? 0.55 : 0.2,
-    n.sel   === 'Faible' ? 0.9 : n.sel   === 'Moyen' ? 0.55 : 0.2,
-  ];
-
-  const N = 6;
-  const pts = (rr, offset=0) => Array.from({length:N}, (_,i) => {
-    const a = (Math.PI * 2 * i / N) - Math.PI/2 + offset;
-    return [cx + rr * Math.cos(a), cy + rr * Math.sin(a)];
-  });
-
-  // Grilles
-  let html = '';
-  [0.25, 0.5, 0.75, 1].forEach(frac => {
-    const gp = pts(r * frac);
-    html += `<polygon points="${gp.map(p=>p.join(',')).join(' ')}" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="1"/>`;
-  });
-
-  // Axes
-  pts(r).forEach(p => {
-    html += `<line x1="${cx}" y1="${cy}" x2="${p[0]}" y2="${p[1]}" stroke="rgba(255,255,255,0.05)" stroke-width="1"/>`;
-  });
-
-  // Data polygon
-  const dp = scores.map((s, i) => {
-    const a = (Math.PI * 2 * i / N) - Math.PI/2;
-    return [cx + r * s * Math.cos(a), cy + r * s * Math.sin(a)];
-  });
-  html += `<polygon points="${dp.map(p=>p.join(',')).join(' ')}" fill="rgba(57,255,143,0.12)" stroke="#39ff8f" stroke-width="1.5"/>`;
-  dp.forEach(p => {
-    html += `<circle cx="${p[0]}" cy="${p[1]}" r="3" fill="#39ff8f" opacity=".8"/>`;
-  });
-
-  // Labels
-  pts(r + 16).forEach((p, i) => {
-    html += `<text x="${p[0]}" y="${p[1]}" text-anchor="middle" dominant-baseline="middle" font-size="9" font-family="Inter,sans-serif" font-weight="600" fill="rgba(160,160,192,0.8)">${labels[i]}</text>`;
-  });
-
-  svg.innerHTML = html;
+  const svg=document.getElementById('radarSvg');
+  const cx=100,cy=100,r=76;
+  const labels=['Santé','Budget','Protéines','Fibres','≤ Sucre','≤ Sel'];
+  const v2s=v=>v==='Faible'?.85:v==='Moyen'?.55:.2;
+  const scores=[health/10,budget/10,v2s(n.proteines),v2s(n.fibres),n.sucre==='Faible'?.9:n.sucre==='Moyen'?.55:.2,n.sel==='Faible'?.9:n.sel==='Moyen'?.55:.2];
+  const N=6;
+  const pts=(rr)=>Array.from({length:N},(_,i)=>{const a=(Math.PI*2*i/N)-Math.PI/2;return[cx+rr*Math.cos(a),cy+rr*Math.sin(a)]});
+  let html='';
+  [.25,.5,.75,1].forEach(f=>{const gp=pts(r*f);html+=`<polygon points="${gp.map(p=>p.join(',')).join(' ')}" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="1"/>`;});
+  pts(r).forEach(p=>{html+=`<line x1="${cx}" y1="${cy}" x2="${p[0]}" y2="${p[1]}" stroke="rgba(255,255,255,0.05)" stroke-width="1"/>`;});
+  const dp=scores.map((s,i)=>{const a=(Math.PI*2*i/N)-Math.PI/2;return[cx+r*s*Math.cos(a),cy+r*s*Math.sin(a)]});
+  html+=`<polygon points="${dp.map(p=>p.join(',')).join(' ')}" fill="rgba(57,255,143,0.12)" stroke="#39ff8f" stroke-width="1.5"/>`;
+  dp.forEach(p=>{html+=`<circle cx="${p[0]}" cy="${p[1]}" r="3" fill="#39ff8f" opacity=".8"/>`;});
+  pts(r+17).forEach((p,i)=>{html+=`<text x="${p[0]}" y="${p[1]}" text-anchor="middle" dominant-baseline="middle" font-size="9" font-family="Inter,sans-serif" font-weight="600" fill="rgba(160,160,192,0.75)">${labels[i]}</text>`;});
+  svg.innerHTML=html;
 }
+
+// ── COMPARE ──
+function addToCompare() {
+  if (!lastResult) return;
+  const slot = compareSlots[0] ? 1 : 0;
+  compareSlots[slot] = lastResult;
+  renderCompare();
+  goTo('compareScreen');
+}
+
+function goToAnalyzeForSlot(slot) {
+  targetSlot = slot;
+  goTo('analyzeScreen');
+}
+
+function renderCompare() {
+  [0,1].forEach(i => {
+    const el = document.getElementById(`slot${i}`);
+    const s  = compareSlots[i];
+    if (!s) {
+      el.className = 'compare-slot';
+      el.innerHTML = `<div class="compare-plus">+</div><div class="compare-hint">Produit ${i===0?'A':'B'}</div>`;
+      el.onclick = ()=>goToAnalyzeForSlot(i);
+    } else {
+      const cls = s.score>=7?'good':s.score>=5?'mid':'bad';
+      el.className = 'compare-slot filled';
+      el.innerHTML = `<div class="compare-name">${esc(s.name)}</div><div class="compare-cat">${esc(s.category||'—')}</div><div class="compare-score-row"><span class="c-score ${cls}">${s.score}/10</span><span class="c-score mid" style="background:rgba(57,255,143,.08);color:var(--text3);font-size:10px">${{equilibre:'Équil.',budget:'Budget',poids:'Poids',sport:'Sport'}[s.mode]||'—'}</span></div>`;
+      el.onclick = null;
+    }
+  });
+
+  const res = document.getElementById('compareResult');
+  if (compareSlots[0] && compareSlots[1]) {
+    const a=compareSlots[0], b=compareSlots[1];
+    const winner = a.score >= b.score ? a : b;
+    const diff = Math.abs(a.score - b.score);
+    const msg = diff === 0 ? 'Produits équivalents — choix personnel !' :
+                diff <= 2  ? `Légèrement meilleur — différence mineure.` :
+                             `Clairement meilleur pour votre objectif.`;
+    res.innerHTML = `<div class="compare-winner"><div class="compare-winner-title">🏆 Meilleur choix</div><div class="compare-winner-name">${esc(winner.name)}</div><div class="compare-winner-desc">${msg}</div></div>`;
+  } else { res.innerHTML=''; }
+}
+
+function resetCompare() { compareSlots=[null,null]; renderCompare(); }
 
 // ── STREAK & STATS ──
 function updateHomeStats() {
   const h = getHistory();
-  document.getElementById('statTotal').textContent = h.length;
-
+  animateCount('statTotal', h.length);
   const streak = calcStreak(h);
-  document.getElementById('statStreak').textContent = streak;
+  animateCount('statStreak', streak);
   document.getElementById('streakDays').textContent = streak;
-
   const dots = document.getElementById('streakDots');
-  dots.innerHTML = Array.from({length:7}, (_,i) => `<div class="sdot${i < streak ? ' on' : ''}"></div>`).join('');
+  dots.innerHTML = Array.from({length:7},(_,i)=>`<div class="sdot${i<streak?' on':''}"></div>`).join('');
+  if(h.length>0){const avg=Math.round(h.reduce((a,x)=>a+x.score,0)/h.length);document.getElementById('statAvg').textContent=avg+'/10';}
+}
 
-  if (h.length > 0) {
-    const avg = Math.round(h.reduce((a, x) => a + x.score, 0) / h.length);
-    document.getElementById('statAvg').textContent = avg + '/10';
-  }
+function animateCount(id, target) {
+  const el = document.getElementById(id);
+  if (!target) { el.textContent = target; return; }
+  let current = 0;
+  const step = Math.max(1, Math.floor(target / 20));
+  const t = setInterval(() => {
+    current = Math.min(current + step, target);
+    el.textContent = current;
+    if (current >= target) clearInterval(t);
+  }, 40);
 }
 
 function calcStreak(h) {
-  if (!h.length) return 0;
-  const today = new Date().toLocaleDateString('fr-FR');
-  const dates = [...new Set(h.map(x => x.date))];
-  if (!dates.includes(today)) return 0;
-  let streak = 1;
-  for (let i = 1; i < 7; i++) {
-    const d = new Date(); d.setDate(d.getDate() - i);
-    if (dates.includes(d.toLocaleDateString('fr-FR'))) streak++;
-    else break;
-  }
-  return streak;
+  if(!h.length) return 0;
+  const today=new Date().toLocaleDateString('fr-FR');
+  const dates=[...new Set(h.map(x=>x.date))];
+  if(!dates.includes(today)) return 0;
+  let s=1;
+  for(let i=1;i<7;i++){const d=new Date();d.setDate(d.getDate()-i);if(dates.includes(d.toLocaleDateString('fr-FR')))s++;else break;}
+  return s;
 }
 
-// ── ADN PROFILE ──
+// ── ADN ──
 function renderADN() {
-  const h = getHistory();
-  const el = document.getElementById('adnRows');
-  if (!h.length) {
-    el.innerHTML = '<div class="history-empty">Analysez des produits pour construire votre profil ADN.</div>';
-    return;
-  }
-  const avgScore = Math.round(h.reduce((a,x) => a+x.score, 0) / h.length);
-  const goods = h.filter(x => x.score >= 7).length;
-  const goodPct = Math.round(goods / h.length * 100);
-  const modeFreq = {};
-  h.forEach(x => modeFreq[x.mode] = (modeFreq[x.mode]||0)+1);
-  const topMode = Object.entries(modeFreq).sort((a,b)=>b[1]-a[1])[0]?.[0] || '—';
-  const mLabel = { equilibre:'Équilibre', budget:'Budget', poids:'Poids', sport:'Sport' };
-
-  el.innerHTML = `
-    <div class="adn-row"><span class="adn-lbl">Score global</span><div class="adn-bar-bg"><div class="adn-bar-fill" style="width:${avgScore*10}%"></div></div><span class="adn-val">${avgScore}/10</span></div>
+  const h=getHistory(); const el=document.getElementById('adnRows');
+  if(!h.length){el.innerHTML='<div style="color:var(--text3);font-size:13px;text-align:center;padding:12px">Analysez des produits pour construire votre profil ADN.</div>';return;}
+  const avg=Math.round(h.reduce((a,x)=>a+x.score,0)/h.length);
+  const goods=h.filter(x=>x.score>=7).length;
+  const goodPct=Math.round(goods/h.length*100);
+  const modeFreq={};h.forEach(x=>modeFreq[x.mode]=(modeFreq[x.mode]||0)+1);
+  const topMode=Object.entries(modeFreq).sort((a,b)=>b[1]-a[1])[0]?.[0]||'—';
+  const mLabel={equilibre:'Équilibre',budget:'Budget',poids:'Poids',sport:'Sport'};
+  el.innerHTML=`
+    <div class="adn-row"><span class="adn-lbl">Score global</span><div class="adn-bar-bg"><div class="adn-bar-fill" style="width:${avg*10}%"></div></div><span class="adn-val">${avg}/10</span></div>
     <div class="adn-row"><span class="adn-lbl">Bons choix</span><div class="adn-bar-bg"><div class="adn-bar-fill" style="width:${goodPct}%"></div></div><span class="adn-val">${goodPct}%</span></div>
-    <div class="adn-row"><span class="adn-lbl">Analyses</span><div class="adn-bar-bg"><div class="adn-bar-fill" style="width:${Math.min(100, h.length*8)}%"></div></div><span class="adn-val">${h.length}</span></div>
-    <div style="font-size:11px;color:var(--text3);margin-top:10px;font-weight:600">Mode favori : <span style="color:#a78bfa">${mLabel[topMode]||topMode}</span></div>
-  `;
+    <div class="adn-row"><span class="adn-lbl">Analyses</span><div class="adn-bar-bg"><div class="adn-bar-fill" style="width:${Math.min(100,h.length*5)}%"></div></div><span class="adn-val">${h.length}</span></div>
+    <div style="font-size:11px;color:var(--text3);margin-top:10px;font-weight:600">Mode favori : <span style="color:#a78bfa">${mLabel[topMode]||topMode}</span></div>`;
 }
 
 // ── HISTORY ──
 function saveHistory(name, p) {
-  const avg = Math.round((p.health + p.budget) / 2);
-  const item = { name: p.name||name, category: p.category, score: avg, mode, date: new Date().toLocaleDateString('fr-FR') };
-  let h = getHistory();
-  h = [item, ...h.filter(x => x.name.toLowerCase() !== item.name.toLowerCase())].slice(0, 20);
-  try { localStorage.setItem('foodlens_v3', JSON.stringify(h)); } catch(e) {}
+  const avg=Math.round((p.health+p.budget)/2);
+  const item={name:p.name||name,category:p.category,score:avg,mode,date:new Date().toLocaleDateString('fr-FR')};
+  let h=getHistory();
+  h=[item,...h.filter(x=>x.name.toLowerCase()!==item.name.toLowerCase())].slice(0,20);
+  try{localStorage.setItem('foodlens_v4',JSON.stringify(h));}catch(e){}
 }
-
-function getHistory() {
-  try { return JSON.parse(localStorage.getItem('foodlens_v3')) || []; } catch(e) { return []; }
+function getHistory(){try{return JSON.parse(localStorage.getItem('foodlens_v4'))||[];}catch(e){return[];}}
+function renderHistory(){
+  const h=getHistory();const el=document.getElementById('historyList');
+  if(!h.length){el.innerHTML='<div style="color:var(--text3);font-size:13px;text-align:center;padding:16px">Aucune analyse pour l\'instant.</div>';return;}
+  el.innerHTML=h.map(item=>{const cls=item.score>=7?'good':item.score>=5?'mid':'bad';const ml={equilibre:'Équilibre',budget:'Budget',poids:'Poids',sport:'Sport'}[item.mode]||'—';return`<div class="history-item"><div><div class="h-name">${esc(item.name)}</div><div class="h-meta">${esc(item.category||'—')} · ${ml} · ${item.date}</div></div><div class="h-score ${cls}">${item.score}/10</div></div>`;}).join('');
 }
-
-function renderHistory() {
-  const h = getHistory();
-  const el = document.getElementById('historyList');
-  if (!h.length) { el.innerHTML = '<div class="history-empty">Aucune analyse pour l\'instant.</div>'; return; }
-  el.innerHTML = h.map(item => {
-    const cls = item.score >= 7 ? 'good' : item.score >= 5 ? 'mid' : 'bad';
-    const ml  = { equilibre:'Équilibre', budget:'Budget', poids:'Poids', sport:'Sport' }[item.mode] || '—';
-    return `<div class="history-item">
-      <div>
-        <div class="h-name">${esc(item.name)}</div>
-        <div class="h-meta">${esc(item.category||'—')} · ${ml} · ${item.date}</div>
-      </div>
-      <div class="h-score ${cls}">${item.score}/10</div>
-    </div>`;
-  }).join('');
-}
-
-function clearHistory() {
-  try { localStorage.removeItem('foodlens_v3'); } catch(e) {}
-  renderHistory(); renderADN(); updateHomeStats();
-}
+function clearHistory(){try{localStorage.removeItem('foodlens_v4');}catch(e){}renderHistory();renderADN();updateHomeStats();}
 
 // ── HELPERS ──
-function setLoading(v) {
-  const scanner = document.getElementById('scanner');
-  const btn = document.getElementById('analyzeBtn');
-  scanner.classList.toggle('show', v);
-  btn.disabled = v;
-
-  if (v) {
-    // Animate steps
-    ['step1','step2','step3'].forEach((id,i) => {
-      const el = document.getElementById(id);
-      el.classList.remove('active');
-      setTimeout(() => el.classList.add('active'), i * 900);
-    });
-  } else {
-    ['step1','step2','step3'].forEach(id => document.getElementById(id).classList.remove('active'));
-  }
+function setLoading(v){
+  document.getElementById('scanner').classList.toggle('show',v);
+  document.getElementById('analyzeBtn').disabled=v;
+  if(v){['step1','step2','step3'].forEach((id,i)=>{const el=document.getElementById(id);el.classList.remove('active');setTimeout(()=>el.classList.add('active'),i*900);});}
+  else{['step1','step2','step3'].forEach(id=>document.getElementById(id).classList.remove('active'));}
 }
-
-function hideResult() { document.getElementById('resultCard').classList.remove('show'); }
-function showError(msg) { const e = document.getElementById('errorBox'); e.textContent = '⚠ ' + msg; e.classList.add('show'); }
-function hideError() { document.getElementById('errorBox').classList.remove('show'); }
-function esc(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function hideResult(){document.getElementById('resultCard').classList.remove('show');}
+function showError(msg){const e=document.getElementById('errorBox');e.textContent='⚠ '+msg;e.classList.add('show');}
+function hideError(){document.getElementById('errorBox').classList.remove('show');}
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
 
 // ── INIT ──
 updateHomeStats();
-
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(()=>{}));
-}
+if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}
 </script>
 </body>
 </html>
